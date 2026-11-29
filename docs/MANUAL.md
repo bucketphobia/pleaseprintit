@@ -84,21 +84,19 @@ After that the friend sees their requests with status and, if you have set price
 
 **The queue.** All open requests with preview image, filament, weight and material cost. Filter and search at the top.
 
-<p align="center"><img src="auftraege.png" alt="The workshop's request list with status, filament, weight and material cost" width="80%"></p>
+<p align="center"><img src="auftraege.en.png" alt="The workshop's request list with status, filament, weight and material cost" width="80%"></p>
 
 **One request.** Rotatable 3D preview, dimensions and the check whether the model fits on the print bed. The status runs **Submitted → Planned → Printed** (optionally on through *On its way* to *Delivered*, with a tracking number) or **Declined** with a reason. One click opens the file in your slicer.
 
-<p align="center"><img src="auftrag-3d.png" alt="Request with rotatable 3D preview, progress and cost estimate in dark mode" width="80%"></p>
+<p align="center"><img src="auftrag-3d.en.png" alt="Request with rotatable 3D preview, progress and cost estimate in dark mode" width="80%"></p>
 
 **Questions.** You and your friend write to each other right on the request, and the other side gets an email. There is also an **internal note** that only you can see. Everything about a request stays together instead of being scattered across chats.
 
-<p align="center"><img src="rueckfragen.png" alt="Request as a friend sees it, with queue position and questions to the workshop" width="80%"></p>
+<p align="center"><img src="rueckfragen.en.png" alt="Request as a friend sees it, with queue position and questions to the workshop" width="80%"></p>
 
 **Photo and “Print again”.** After printing you can upload a photo. It goes out with the “Printed” email. Your friend can order the same thing again with one click.
 
-<p align="center"><img src="foto-nochmal.png" alt="Printed request with a photo of the finished print and a Print again button in dark mode" width="80%"></p>
-
-*The four screenshots from “The queue” down to “Photo” show the German interface; the app is also available in English and French.*
+<p align="center"><img src="foto-nochmal.en.png" alt="Printed request with a photo of the finished print and a Print again button in dark mode" width="80%"></p>
 
 **Archive and statistics.** Finished requests move to the (searchable) archive after a period you can set. Statistics show requests, grams and cost per month.
 

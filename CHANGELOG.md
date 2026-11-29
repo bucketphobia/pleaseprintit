@@ -6,6 +6,12 @@ Alle wichtigen Änderungen an PleasePrintit. Versionen folgen [Semantic Versioni
 
 ## [Unreleased]
 
+### Neu
+- **Handbuch** ([docs/HANDBUCH.md](docs/HANDBUCH.md), auch auf [Englisch](docs/MANUAL.md)): Installation, erste Schritte, Freunde einladen, Alltag in der Werkstatt, FAQ und Troubleshooting für häufige Fehler beim Installieren, jeweils mit Screenshots (Demodaten). Die Bilder in der README sind neu aufgenommen, die englische README zeigt sie mit englischer Oberfläche.
+
+### Behoben
+- `.env.example`: Die Zeilen `PUBLIC_URL` und `COMPOSE_FILE` für einen anderen Server standen aktiv in der Vorlage. Wer sie unverändert kopierte, bekam einen Compose-Fehler (fehlende `compose.server.yaml`) und falsche Einladungslinks. Beide Zeilen sind jetzt auskommentiert, `PUBLIC_URL` mit einer neutralen Beispieladresse.
+
 ## [1.8.0] – 2026-11-28
 
 ### Neu

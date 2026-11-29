@@ -6,6 +6,12 @@ All notable changes to PleasePrintit. Versions follow [Semantic Versioning](http
 
 ## [Unreleased]
 
+### Added
+- **Manual** ([docs/MANUAL.md](docs/MANUAL.md), also in [German](docs/HANDBUCH.md)): installation, first steps, inviting friends, everyday use in the workshop, FAQ and troubleshooting for common installation problems, each with screenshots (demo data). The README images were retaken, and the English README shows them with the English interface.
+
+### Fixed
+- `.env.example`: the `PUBLIC_URL` and `COMPOSE_FILE` lines meant for a different server were active in the template. Copying it unchanged caused a Compose error (missing `compose.server.yaml`) and wrong invite links. Both lines are now commented out, `PUBLIC_URL` with a neutral example address.
+
 ## [1.8.0] – 2026-11-28
 
 ### Added
