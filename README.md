@@ -29,6 +29,7 @@
   <a href="#so-läufts-ab">So läuft's ab</a> ·
   <a href="#funktionen">Funktionen</a> ·
   <a href="#welches-tool-passt-zu-dir">Vergleich</a> ·
+  <a href="docs/HANDBUCH.md">Handbuch</a> ·
   <a href="#starten">Starten</a> ·
   <a href="#nur-mit-dem-fertigen-image-ohne-git">Fertiges Image</a> ·
   <a href="#alternative-mit-dockhand">Dockhand</a> ·
