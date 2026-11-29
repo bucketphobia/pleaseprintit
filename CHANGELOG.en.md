@@ -10,6 +10,7 @@ All notable changes to PleasePrintit. Versions follow [Semantic Versioning](http
 - **Manual** ([docs/MANUAL.md](docs/MANUAL.md), also in [German](docs/HANDBUCH.md)): installation, first steps, inviting friends, everyday use in the workshop, FAQ and troubleshooting for common installation problems, each with screenshots (demo data). The README images were retaken, and the English README shows them with the English interface.
 
 ### Fixed
+- **MakerWorld is no longer fetched:** MakerWorld forbids automated retrieval (Terms of Use, section 9) and declined an exception when asked. For links to `makerworld.com` the app no longer contacts the site at all; you enter title and image yourself, and the link stays on the request. All other sites are unchanged.
 - `.env.example`: the `PUBLIC_URL` and `COMPOSE_FILE` lines meant for a different server were active in the template. Copying it unchanged caused a Compose error (missing `compose.server.yaml`) and wrong invite links. Both lines are now commented out, `PUBLIC_URL` with a neutral example address.
 
 ## [1.8.0] – 2026-11-28
