@@ -1,5 +1,7 @@
 # PleasePrintit – Handbuch
 
+**Deutsch** · [English](MANUAL.md)
+
 Für alle, die PleasePrintit selbst betreiben: installieren, Freunde einladen, Wünsche abarbeiten, und was tun, wenn etwas klemmt.
 Kurzfassung und Funktionsüberblick stehen in der [README](../README.md).
 
@@ -41,15 +43,28 @@ Danach läuft die App unter `http://<dein-rechner>:8080`. Melde dich mit dem Nam
 
 ## 2. Erste Schritte als Admin
 
-1. **Einstellungen → Werkstatt:** Name deiner Werkstatt, Design, Druckbett (für die Passt-es-Prüfung), Währung.
+1. **Einstellungen → Werkstatt:** Name deiner Werkstatt, Design, Währung. **Einstellungen → Drucker:** dein Druckbett (für die Prüfung, ob ein Modell passt).
 2. **Filamente eintragen:** Was du da hast, mit Farbe und Preis pro kg. Freunde wählen daraus; ohne Preis gibt es keine Kostenschätzung.
 3. **Impressum eintragen**, wenn die App im Internet erreichbar ist.
 4. Optional: Status-Mails und Push-Nachrichten einrichten (**Einstellungen → Benachrichtigungen**), Vorschau für Thingiverse und Cults3D (**Vorschau & Slicer**), Slicer-Knöpfe.
 
+<p align="center"><img src="einstellungen-filamente.png" alt="Einstellungen, Reiter Filamente: PETG, PLA und TPU mit Preis pro kg, Dichte und Farben" width="80%"></p>
+
+*Einstellungen → Filamente: Preis pro kg, Dichte und die Farben, aus denen deine Freunde wählen.*
+
+<p align="center"><img src="einstellungen-werkstatt.png" alt="Einstellungen, Reiter Werkstatt: Archiv, Aussehen mit Werkstattname und neun Designs, Währung, Limit offener Aufträge, Vorab zahlen, Trinkgeld" width="80%"></p>
+
+*Einstellungen → Werkstatt: Archiv-Frist, Name und Design deiner Werkstatt, Währung, Limit offener Aufträge, Vorab zahlen und Trinkgeld.*
+
 ## 3. Freunde einladen
 
 1. Unter **Freunde** auf **Einladungslink erzeugen** klicken und den Link per Chat verschicken.
+<p align="center"><img src="freunde.png" alt="Seite Freunde mit einer offenen Einladung und drei Freunden" width="80%"></p>
+
 2. Der Link gilt **7 Tage und nur einmal**. Dein Freund wählt Namen (3–30 Zeichen) und Passwort (mind. 8 Zeichen).
+
+<p align="center"><img src="einladung.png" alt="Willkommensseite für Freunde mit Feldern für Name und Passwort" width="80%"></p>
+
 3. Als Vorlage für die Nachricht an deine Freunde:
 
 > Hi! Ich habe eine kleine Druck-Werkstatt. Öffne diesen Link, such dir Namen und Passwort aus und reich deine Wünsche dort ein: `<Link>`. Tipp auf *Neuer Auftrag*, füg den Link zum Modell ein (oder lad eine STL-/3MF-/STEP-Datei hoch), wähl Filament und Stückzahl. Den Stand siehst du in der App. Unter *Profil* kannst du eine E-Mail eintragen, dann bekommst du Bescheid, wenn sich etwas ändert.
@@ -57,6 +72,14 @@ Danach läuft die App unter `http://<dein-rechner>:8080`. Melde dich mit dem Nam
 **Gruppe schrittweise vergrößern:** Es gibt keine feste Obergrenze für Freunde. Lade zuerst drei bis fünf ein, sammle eine Woche lang Rückmeldungen, und lade dann in Schüben nach. Pro Freund sind standardmäßig **50 offene Aufträge** und **500 MB** an 3D-Dateien erlaubt (die Zahl der offenen Aufträge ist in den Einstellungen änderbar). Unter **Freunde** kannst du jemanden jederzeit sperren.
 
 ## 4. Der Alltag in der Werkstatt
+
+**So reicht ein Freund einen Wunsch ein.** Über **Neuer Auftrag** fügt er einen Link ein oder zieht eine STL-, 3MF- oder STEP-Datei in das Feld, wählt Filament und Farbe („Random“ heißt: du suchst aus) und die Stückzahl. Passt das Modell nicht aufs Druckbett, sagt die App das sofort.
+
+<p align="center"><img src="neuer-auftrag.png" alt="Formular Neuer Auftrag: Link oder Datei, Filament und Farbe, Stückzahl und Titel" width="60%"></p>
+
+Danach sieht der Freund seine Aufträge mit Status und, wenn du Preise eingetragen hast, den Preis.
+
+<p align="center"><img src="meine-auftraege.png" alt="Liste Meine Aufträge aus Sicht eines Freundes, ein Auftrag Geplant, einer Gedruckt" width="80%"></p>
 
 **Die Warteschlange.** Alle offenen Wünsche mit Vorschaubild, Filament, Gewicht und Materialkosten. Filtern und Suchen geht oben.
 

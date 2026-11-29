@@ -29,6 +29,7 @@
   <a href="#how-it-works">How it works</a> ·
   <a href="#features">Features</a> ·
   <a href="#which-tool-is-right-for-you">Comparison</a> ·
+  <a href="docs/MANUAL.md">Manual</a> ·
   <a href="#getting-started">Getting started</a> ·
   <a href="#prebuilt-image-only-no-git">Prebuilt image</a> ·
   <a href="#alternative-with-dockhand">Dockhand</a> ·
