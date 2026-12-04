@@ -40,6 +40,9 @@
 
 ---
 
+> [!TIP]
+> **Mehr als ein Drucker?** Die Edition **[PleasePrintit Farm](https://github.com/neodk2004/pleaseprintit-farm)** läuft gerade als **Beta**: mehrere Drucker mit eigener Warteschlange, Zuweisung per Drag-and-drop und Anmeldung per OpenID Connect. Tester sind willkommen, Rückmeldungen bitte als [Issue im Farm-Repo](https://github.com/neodk2004/pleaseprintit-farm/issues).
+
 Wer einen 3D-Drucker hat, kennt das: „Kannst du mir das mal drucken?“, dazu ein Link, irgendwo zwischen Urlaubsfotos und Sprachnachrichten. **PleasePrintit** sammelt diese Wünsche an einem Ort. Freunde melden sich über einen persönlichen Einladungslink an, reichen Modelle mit Filament, Farbe und Stückzahl ein und sehen jederzeit, wie weit ihr Auftrag ist. Du bekommst eine aufgeräumte Liste mit Vorschau und arbeitest sie in Ruhe ab.
 
 Gedacht für den privaten Kreis von einer Handvoll bis etwa 50 Leuten, selbst gehostet mit Docker, ohne Cloud und ohne Tracking. Läuft auf dem NAS, einem kleinen Server oder einem **Raspberry Pi**: fertiges Image, ein Befehl, keine Datenbank einzurichten.

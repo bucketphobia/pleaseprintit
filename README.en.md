@@ -40,6 +40,9 @@
 
 ---
 
+> [!TIP]
+> **More than one printer?** The **[PleasePrintit Farm](https://github.com/neodk2004/pleaseprintit-farm)** edition is currently in **beta**: several printers with their own queues, drag-and-drop assignment and sign-in with OpenID Connect. Testers are welcome, please report feedback as an [issue in the Farm repo](https://github.com/neodk2004/pleaseprintit-farm/issues).
+
 If you own a 3D printer, you know the drill: “Could you print this for me?”, plus a link, somewhere between holiday photos and voice messages. **PleasePrintit** collects those requests in one place. Friends sign up through a personal invite link, submit models with filament, color and quantity, and can check the progress of their request at any time. You get a tidy queue with previews and work through it at your own pace.
 
 Built for a private circle of a handful up to about 50 people, self-hosted with Docker, no cloud, no tracking.
