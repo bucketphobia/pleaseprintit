@@ -6,6 +6,9 @@ Alle wichtigen Änderungen an PleasePrintit. Versionen folgen [Semantic Versioni
 
 ## [Unreleased]
 
+### Neu
+- **Saudi-Riyal:** SAR steht unter Einstellungen → Werkstatt → Währung zur Auswahl.
+
 ## [1.9.0] – 2026-12-04
 
 ### Neu

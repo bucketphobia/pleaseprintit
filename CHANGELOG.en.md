@@ -6,6 +6,9 @@ All notable changes to PleasePrintit. Versions follow [Semantic Versioning](http
 
 ## [Unreleased]
 
+### Added
+- **Saudi riyal:** Select SAR under Settings → Workshop → Currency.
+
 ## [1.9.0] – 2026-12-04
 
 ### Added
