@@ -133,6 +133,7 @@ flowchart LR
 - 📊 **Klarer Status:** Eingereicht → Geplant → Gedruckt (bei Versand weiter Unterwegs → Zugestellt, mit Sendungsnummer), oder Abgelehnt mit Grund, als Ablauf-Leiste mit Sechsecken und einem Filament-Faden, der von Schritt zu Schritt dicker wird. Auf Wunsch per E-Mail, jederzeit pausierbar. Freunde sehen ihren Platz in der Warteschlange.
 - 📦 **Versand mit Sendungsnummer:** Nach „Gedruckt“ folgen **Unterwegs** und **Zugestellt**. Beim Setzen auf „Unterwegs“ trägst du eine Sendungsnummer oder einen Verfolgungs-Link ein, der Freund bekommt ihn in der Mail und sieht ihn im Auftrag und kann die Lieferung selbst verfolgen. Wer abholt, sieht die Schritte nicht.
 - 💬 **Rückfragen am Auftrag:** Freund und Werkstatt schreiben sich direkt am Auftrag, die andere Seite bekommt eine Mail. Dazu eine interne Notiz, die nur du siehst.
+- 🧵 **Filamente aus Bambuddy (optional, experimentell):** Sorten und Farben per Knopf aus deinem [Bambuddy](https://wiki.bambuddy.cool) übernehmen (**Einstellungen → Verbindungen**, API-Schlüssel mit „Read Status“ genügt).
 - 📬 **Mail oder Push bei neuem Wunsch:** Du bekommst Bescheid, sobald jemand etwas einreicht oder eine Rückfrage schreibt, per Mail und/oder als Push-Nachricht aufs Handy über [ntfy](https://ntfy.sh) (auch mit eigenem Server, siehe [Anleitung](#optional-push-nachrichten-über-ntfy)).
 - 📸 **Foto vom fertigen Druck:** Der Freund sieht es im Auftrag und bekommt es mit der Mail „Gedruckt“. Mit **„Nochmal drucken“** bestellt er dasselbe mit einem Klick erneut.
 

@@ -6,7 +6,11 @@ All notable changes to PleasePrintit. Versions follow [Semantic Versioning](http
 
 ## [Unreleased]
 
+## [1.9.0] – 2026-12-04
+
 ### Added
+- **Import filaments from Bambuddy (optional, experimental):** Under Settings → Connections, enter the address and API key of your Bambuddy (the “Read Status” permission is enough). The “Import from Bambuddy” button under Filaments adds missing types and colours; nothing is changed or deleted. Not yet tested against a real Bambuddy, feedback welcome. Idea by bucketphobia (#21), thanks!
+- **Several requests at once:** A slow link preview no longer holds up everyone else (gunicorn with 8 threads). Changes are still saved one after another, so that for example an invite cannot be redeemed twice. If you start gunicorn yourself: use only one worker process.
 - **Manual** ([docs/MANUAL.md](docs/MANUAL.md), also in [German](docs/HANDBUCH.md)): installation, first steps, inviting friends, everyday use in the workshop, FAQ and troubleshooting for common installation problems, each with screenshots (demo data). The README images were retaken, and the English README shows them with the English interface.
 
 ### Fixed
@@ -161,7 +165,8 @@ First self-hosting release.
 - Tests, compose validation and a Docker test run via GitHub Actions, Dependabot for dependencies.
 - MIT license, `SECURITY.md`, issue templates and `AGENTS.md`.
 
-[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.7.2...v1.8.0
 [1.7.2]: https://github.com/neodk2004/pleaseprintit/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/neodk2004/pleaseprintit/compare/v1.7.0...v1.7.1

@@ -140,6 +140,22 @@
 </section>
 
 {% elif tab == 'verbindungen' %}
+<section class="card rise" id="bambuddy" style="--i:3">
+  <h3>{{ icon('spool') }} {{ _('Bambuddy (optional)') }}</h3>
+  <p class="hint" style="margin-bottom:var(--s3)">{{ _('Filamente und Farben aus deinem Bambuddy übernehmen. Der API-Schlüssel braucht nur das Recht „Read Status“, er wird verschlüsselt gespeichert und nie wieder angezeigt. Der Knopf zum Übernehmen steht unter „Filamente“.') }}</p>
+  <form method="post" action="{{ url_for('save_bambuddy') }}" autocomplete="off">
+    <div class="field"><label for="bb-url">{{ _('Adresse von Bambuddy') }}</label>
+      <input id="bb-url" type="url" name="bambuddy_url" maxlength="300" value="{{ bambuddy_url }}" placeholder="http://192.168.1.10:8000"></div>
+    <div class="field"><label for="bb-key">{{ _('API-Schlüssel') }}
+      {% if bambuddy_key == 'env' %}<small>{{ _('(in der .env gesetzt, dort ändern)') }}</small>
+      {% elif bambuddy_key == 'db' %}<small>{{ _('✓ gesetzt') }}</small>
+      {% elif bambuddy_key == 'broken' %}<small>{{ _('nicht lesbar, bitte neu eingeben') }}</small>{% endif %}</label>
+      <input id="bb-key" type="password" name="bambuddy_key" maxlength="300" autocomplete="new-password"{% if bambuddy_key == 'env' %} disabled{% endif %}>
+      {% if bambuddy_key in ('db', 'broken') %}<label><input type="checkbox" name="clear_key" value="1"> {{ _('Entfernen') }}</label>{% endif %}</div>
+    <button class="btn btn-primary">{{ _('Speichern') }}</button>
+  </form>
+</section>
+
 <section class="card rise" id="vorschau" style="--i:3">
   <h3>{{ icon('external') }} {{ _('Link-Vorschau (optional)') }}</h3>
   <p class="hint" style="margin-bottom:var(--s3)">{{ _('Manche Seiten sperren den automatischen Abruf von Titel und Bild. Mit eigenem Zugang geht es trotzdem: Thingiverse-App-Token (thingiverse.com/developers) und Cults3D-Nickname mit API-Schlüssel aus deinem Cults-Konto. Die Werte werden verschlüsselt gespeichert und nie wieder angezeigt. Ein leeres Feld lässt den gespeicherten Wert unverändert.') }}</p>
@@ -169,6 +185,11 @@
 <section class="card rise" style="--i:1">
   <h3>{{ icon('spool') }} {{ _('Filamente und Farben') }}</h3>
   <p class="hint">{{ _('Freunde wählen daraus beim Einreichen. Jedes Filament hat automatisch „Random“: Dann entscheidest du die Farbe.') }}</p>
+
+  {% if bb_err %}<p class="err" role="alert">{{ icon('info') }}{{ _('Abruf von Bambuddy fehlgeschlagen:') }} {{ bb_err }}</p>{% endif %}
+  {% if bb_added is defined %}<p class="hint" role="status">{{ _('Aus Bambuddy übernommen: {n} neue Farben.', n=bb_added) }}
+    {% if bb_skipped %}{{ _('Übersprungen (unbekannte Sorte oder keine Farbe):') }} {{ bb_skipped|join(', ') }}{% endif %}</p>{% endif %}
+  {% if bambuddy_url %}<form method="post" action="{{ url_for('import_bambuddy') }}"><button class="btn">{{ icon('plus') }}{{ _('Aus Bambuddy übernehmen') }}</button></form>{% endif %}
 
   {% for f, colors in options %}
   <div class="filament">

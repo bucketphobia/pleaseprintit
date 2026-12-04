@@ -132,6 +132,7 @@ flowchart LR
 
 - 📊 **Clear status:** submitted → planned → printed (for shipped requests continuing with on its way → delivered, with a tracking number), or rejected with a reason, shown as a progress bar of hexagons with a filament thread that gets thicker from step to step. Optional e-mail notifications that can be paused anytime. Friends see their position in the queue.
 - 💬 **Questions on a request:** friend and workshop write to each other right on the request, and the other side gets an e-mail. Plus an internal note only you can see.
+- 🧵 **Filaments from Bambuddy (optional, experimental):** import types and colours from your [Bambuddy](https://wiki.bambuddy.cool) with one button (**Settings → Connections**, an API key with “Read Status” is enough).
 - 📬 **E-mail or push on new requests:** you're notified as soon as someone submits something or asks a question, by e-mail and/or as a push notification on your phone via [ntfy](https://ntfy.sh) (self-hosted works too, see the [guide](#optional-push-notifications-via-ntfy)).
 - 📸 **Photo of the finished print:** your friend sees it on the request and gets it with the “Printed” e-mail. With **“Print again”** they can reorder the same thing in one click.
 

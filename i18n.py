@@ -38,6 +38,17 @@ T = {
     "Dafür muss der Mailversand in der .env eingerichtet sein.":
         ("This requires e-mail sending to be set up in the .env file.",
          "Pour cela, l'envoi d'e-mails doit être configuré dans le fichier .env."),
+    # --- Bambuddy ---
+    "Bambuddy (optional)": ("Bambuddy (optional)", "Bambuddy (facultatif)"),
+    "Filamente und Farben aus deinem Bambuddy übernehmen. Der API-Schlüssel braucht nur das Recht „Read Status“, er wird verschlüsselt gespeichert und nie wieder angezeigt. Der Knopf zum Übernehmen steht unter „Filamente“.":
+        ("Import filaments and colours from your Bambuddy. The API key only needs the “Read Status” permission, it is stored encrypted and never shown again. The import button is under “Filaments”.",
+         "Importe les filaments et les couleurs depuis ton Bambuddy. La clé API n'a besoin que du droit « Read Status », elle est enregistrée chiffrée et n'est plus jamais affichée. Le bouton d'import se trouve sous « Filaments »."),
+    "Adresse von Bambuddy": ("Bambuddy address", "Adresse de Bambuddy"),
+    "API-Schlüssel": ("API key", "Clé API"),
+    "Aus Bambuddy übernehmen": ("Import from Bambuddy", "Importer depuis Bambuddy"),
+    "Abruf von Bambuddy fehlgeschlagen:": ("Could not read from Bambuddy:", "Impossible de lire Bambuddy :"),
+    "Aus Bambuddy übernommen: {n} neue Farben.": ("Imported from Bambuddy: {n} new colours.", "Importé depuis Bambuddy : {n} nouvelles couleurs."),
+    "Übersprungen (unbekannte Sorte oder keine Farbe):": ("Skipped (unknown type or no colour):", "Ignoré (type inconnu ou sans couleur) :"),
     # --- Push-Nachricht an die Werkstatt über ntfy ---
     "Push-Nachricht über ntfy": ("Push notification via ntfy", "Notification push via ntfy"),
     "Statt oder zusätzlich zur Mail: eine Nachricht aufs Handy über ntfy (ntfy.sh oder dein eigener Server), sobald ein Freund einen Druckwunsch einreicht oder eine Rückfrage schreibt. Trag die Adresse deines Themas ein. Für ein geschütztes Thema einen Zugangstoken (tk_…) oder Benutzer:Passwort, wird verschlüsselt gespeichert und nie wieder angezeigt. Leer = keine Push-Nachrichten.":

@@ -894,4 +894,42 @@ assert 'href="https://track.example/1"' in ben.get(f"/entry/{w_id}").data.decode
 admin.post(f"/entry/{w_id}/status", data={"status": "unterwegs", "tracking": "javascript:alert(1)"})
 assert "href=\"javascript" not in ben.get(f"/entry/{w_id}").data.decode(), "nur http(s) wird zum Link"
 del os.environ["SMTP_HOST"]
+
+# Gleichzeitig: Ein Einladungslink ergibt auch bei zwei Anfragen im selben Moment nur ein Konto
+import threading  # noqa: E402
+admin.post("/users/invite")
+once, gate, codes = token(), threading.Barrier(2), []
+
+
+def redeem(name):
+    c = client()
+    gate.wait()
+    codes.append(c.post(f"/invite/{once}", data={"name": name, "password": "geheim123"}).status_code)
+
+
+pair = [threading.Thread(target=redeem, args=(n,)) for n in ("zwilling1", "zwilling2")]
+[t.start() for t in pair]
+[t.join() for t in pair]
+assert sorted(codes) == [302, 404], codes
+assert sql("SELECT COUNT(*) FROM users WHERE name LIKE 'zwilling%'")[0][0] == 1
+assert not A.WRITE._is_owned()
+
+# Bambuddy: nur die Werkstatt; übernimmt neue Farben, ändert nichts doppelt, meldet Unbekanntes
+assert ben.post("/settings/bambuddy", data={"bambuddy_url": "http://x"}).status_code == 403
+assert ben.post("/settings/bambuddy/import").status_code == 403
+assert admin.post("/settings/bambuddy", data={"bambuddy_url": "file:///etc"}).status_code == 400
+assert admin.post("/settings/bambuddy", data={"bambuddy_url": "http://bambu.lan:8000/", "bambuddy_key": "k123"}).status_code == 302
+assert "k123" not in str(sql("SELECT value FROM settings")), "Schlüssel nur verschlüsselt"
+spools = [{"material": "PETG", "subtype": "Basic", "color_name": "Testrot", "rgba": "FF0000FF"},
+          {"material": "PLA", "subtype": "Matte", "color_name": "Testblau", "rgba": "0000FFFF"},
+          {"material": "Holz", "color_name": "Eiche", "rgba": "AA8800FF"},
+          {"material": "PLA", "color_name": "Alt", "rgba": "000000FF", "archived_at": "2026-01-01"}]
+seen = []
+A.fetch_spools = lambda url, key: seen.append((url, key)) or spools
+page = admin.post("/settings/bambuddy/import").data.decode()
+assert seen == [("http://bambu.lan:8000", "k123")] and "2 neue Farben" in page and "Holz Eiche" in page
+assert "0 neue Farben" in admin.post("/settings/bambuddy/import").data.decode()
+assert sql("SELECT f.name, c.hex FROM colors c JOIN filaments f ON f.id = c.filament_id WHERE c.name LIKE 'Test%' ORDER BY c.name") \
+    and [tuple(r) for r in sql("SELECT f.name, c.hex FROM colors c JOIN filaments f ON f.id = c.filament_id "
+                               "WHERE c.name LIKE 'Test%' ORDER BY c.name")] == [("PLA Matt", "#0000ff"), ("PETG", "#ff0000")]
 print("OK")

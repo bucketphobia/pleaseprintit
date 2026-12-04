@@ -9,7 +9,9 @@ import re
 import secrets
 import shutil
 import sqlite3
+import threading
 import time
+import urllib.request
 from collections import Counter
 from datetime import date, datetime
 from urllib.parse import quote, urlparse
@@ -496,7 +498,7 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 ADMIN_ONLY = {"save_previews", "save_currency", "save_look", "set_status", "attach_model", "users", "create_invite", "toggle_user", "settings", "save_bed",
               "add_filament", "delete_filament", "add_color", "delete_color", "save_filament_price",
               "save_legal", "create_reset", "archive", "stats_page", "save_tip", "save_slicers", "save_notify", "save_ntfy", "test_ntfy",
-              "save_note", "save_photo", "set_price", "set_paid", "toggle_prepay", "add_credit", "save_pay"}
+              "save_bambuddy", "import_bambuddy", "save_note", "save_photo", "set_price", "set_paid", "toggle_prepay", "add_credit", "save_pay"}
 # Ablehnungsgründe: kurz für die Werkstatt (wird gespeichert) → ausformuliert für den Freund (Seite + Mail)
 REASONS = {
     "Zu komplex": "Das Modell ist für meinen Drucker leider zu komplex – zum Beispiel wegen vieler Stützstrukturen "
@@ -629,6 +631,22 @@ def load_user():
         abort(403)
     if request.endpoint in ADMIN_ONLY and not g.admin:
         abort(403)
+    if request.method == "POST" and request.endpoint not in SLOW:
+        WRITE.acquire()
+        g.locked = True
+
+
+# Mehrere Anfragen laufen gleichzeitig (gunicorn --threads), Änderungen aber nacheinander: So kann nichts doppelt
+# eingelöst oder abgebucht werden. SLOW wartet auf fremde Server und sperrt selbst nur beim Speichern.
+# ponytail: ein Schloss für alles, gilt nur in EINEM Prozess (nie --workers > 1); feiner sperren, falls es je staut.
+WRITE = threading.RLock()
+SLOW = {"create_order", "test_mail", "test_ntfy", "import_bambuddy"}
+
+
+@app.teardown_request
+def unlock(_exc):
+    if g.pop("locked", False):
+        WRITE.release()
 
 
 @app.after_request
@@ -913,7 +931,9 @@ def save_link_order(url, title, extra, upload=None):
     data = upload.read(MAX_IMAGE + 1) if upload else b""
     if data and image_ext(data) and len(data) <= MAX_IMAGE:
         p["image"] = (data, image_ext(data))
-    with db() as con:
+    with WRITE, db() as con:
+        if err := limit_error(con):   # erneut: während der Vorschau kann ein weiterer Auftrag dazugekommen sein
+            return new_page(err, 400)
         link_id = insert(con, title=title or p["title"] or domain(url), url=url, site=p["site"], **extra)
         if p["image"]:
             save_image(con, link_id, *p["image"])
@@ -942,7 +962,7 @@ def add_thumbnail(con, link_id, m):
 
 def save_file_order(f, title, extra):
     m = store_model(f)
-    with db() as con:
+    with WRITE, db() as con:
         err = limit_error(con, m["size"]) if m else _("Nur echte STL-, 3MF- oder STEP-Dateien bis 100 MB.")
         if err:
             if m:
@@ -1703,6 +1723,8 @@ def settings_page(tab, **extra):
                                datenschutz=text_setting(con, "datenschutz"),
                                ntfy_url=text_setting(con, "ntfy_url"), ntfy_mute=text_setting(con, "ntfy_mute"),
                                ntfy_token=secret_state(con, "NTFY_TOKEN")[1],
+                               bambuddy_url=text_setting(con, "bambuddy_url"),
+                               bambuddy_key=secret_state(con, "BAMBUDDY_KEY")[1],
                                template=i18n.PRIVACY_TEMPLATES.get(g.lang, DATENSCHUTZ_TEMPLATE), **extra)
 
 
@@ -1817,6 +1839,80 @@ def save_look():
         put_setting(con, "design", d)
         put_setting(con, "shop_name", " ".join(request.form.get("shop_name", "").split())[:SHOP_NAME_MAX])
     return redirect(url_for("settings", tab="werkstatt"))
+
+
+# --- Bambuddy (optional): Spulenliste als Filamente und Farben übernehmen -----
+
+@app.post("/settings/bambuddy")
+def save_bambuddy():
+    url = request.form.get("bambuddy_url", "").strip().rstrip("/")[:300]
+    if url and (urlparse(url).scheme not in ("http", "https") or not urlparse(url).hostname):
+        abort(400, _("Bitte einen Link mit http:// oder https:// eingeben."))
+    with db() as con:
+        put_setting(con, "bambuddy_url", url)
+        if request.form.get("clear_key"):
+            put_secret(con, "BAMBUDDY_KEY", "")
+        elif key := request.form.get("bambuddy_key", "").strip()[:300]:
+            put_secret(con, "BAMBUDDY_KEY", key)
+    return redirect(url_for("settings", tab="verbindungen") + "#bambuddy")
+
+
+def fetch_spools(url, key):
+    """Nicht archivierte Spulen. Ohne SSRF-Sperre und ohne Weiterleitungen, wie bei ntfy: Die Adresse setzt nur
+    die Werkstatt, und Bambuddy steht meist im Heimnetz."""
+    req = urllib.request.Request(url + "/api/v1/inventory/spools",
+                                 headers={"X-API-Key": key, "User-Agent": "PleasePrintit"})
+    with ntfy._open(req, timeout=10) as r:
+        data = json.loads(r.read(5_000_000))
+    if not isinstance(data, list):
+        raise ValueError("unexpected answer")
+    return data
+
+
+def spool_type(material, subtype):
+    """Material und Untersorte von Bambuddy → Sorte aus FILAMENT_TYPES, sonst None."""
+    known = {t.lower(): t for t in FILAMENT_TYPES} | {"pa": "PA (Nylon)", "nylon": "PA (Nylon)"}
+    m = str(material or "").strip().lower()
+    s = str(subtype or "").strip().lower().replace("matte", "matt")
+    return known.get(f"{m} {s}") or known.get(f"{m}-{s}") or known.get(m)
+
+
+def add_spools(con, spools):
+    """Nur ergänzen, nie ändern oder löschen. → (neue Farben, übersprungene Spulen als Text)."""
+    added, skipped = 0, set()
+    for sp in spools:
+        if not isinstance(sp, dict) or sp.get("archived_at"):
+            continue
+        kind_ = spool_type(sp.get("material"), sp.get("subtype"))
+        rgb = "#" + str(sp.get("rgba") or "").lstrip("#")[:6].lower()
+        name = str(sp.get("color_name") or "").strip()[:40] or rgb
+        if not kind_ or not HEX_RE.match(rgb) or name.lower() == RANDOM.lower():
+            skipped.add(" ".join(str(sp[k]) for k in ("material", "subtype", "color_name") if sp.get(k))[:80] or "?")
+            continue
+        con.execute("INSERT OR IGNORE INTO filaments (name, density) VALUES (?, ?)", (kind_, FILAMENT_TYPES[kind_]))
+        fid = con.execute("SELECT id FROM filaments WHERE name = ?", (kind_,)).fetchone()[0]
+        have = {r[0].casefold() for r in con.execute("SELECT name FROM colors WHERE filament_id = ?", (fid,))}
+        if name.casefold() not in have:
+            con.execute("INSERT INTO colors (filament_id, name, hex) VALUES (?, ?, ?)", (fid, name, rgb))
+            added += 1
+    return added, sorted(skipped)
+
+
+@app.post("/settings/bambuddy/import")
+def import_bambuddy():
+    with db() as con:
+        url = text_setting(con, "bambuddy_url")
+        key = secret_state(con, "BAMBUDDY_KEY")[0]
+    if not url:
+        abort(400)
+    try:
+        spools = fetch_spools(url, key)
+    except (OSError, ValueError) as e:
+        app.logger.warning("Bambuddy-Abruf fehlgeschlagen: %s", e)
+        return settings_page("filamente", bb_err=str(e)), 502
+    with WRITE, db() as con:
+        added, skipped = add_spools(con, spools)
+    return settings_page("filamente", bb_added=added, bb_skipped=skipped)
 
 
 @app.post("/settings/filaments")
