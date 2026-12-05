@@ -71,6 +71,7 @@ anna_id = int(r.headers["Location"].rsplit("/", 1)[1])
 anna.post(f"/links/{anna_id}/image", data={"image": (io.BytesIO(b"\x89PNG\r\n\x1a\n" + b"\0" * 20), "v.png")},
           content_type="multipart/form-data")
 assert anna.get(f"/entry/{anna_id}").status_code == 200
+assert 'id="homescreen"' in anna.get("/").data.decode() and 'id="homescreen"' not in client().get("/").data.decode()
 assert anna.get(f"/models/{anna_id}/file").status_code == 200
 assert anna.get(f"/img/{anna_id}.png").status_code == 200
 for path in (f"/entry/{anna_id}", f"/models/{anna_id}/file", f"/img/{anna_id}.png"):

@@ -6,31 +6,24 @@ Alle wichtigen Änderungen an PleasePrintit. Versionen folgen [Semantic Versioni
 
 ## [Unreleased]
 
-## [1.11.2] – 2026-12-05
+## [1.11.3] – 2026-12-05
 
-### Berichtigt
-- **Sicherheit – offene Weiterleitung nach der Anmeldung:** Ein präparierter Link konnte nach dem Login auf eine fremde Seite führen (Tabulatorzeichen im Parameter `next`). Bitte aktualisieren.
-
-## [1.11.1] – 2026-12-05
+Fasst alle Veröffentlichungen dieses Tages zusammen (1.10.0 bis 1.11.3).
 
 ### Neu
 - **Mehrere 3D-Dateien pro Auftrag:** für Freunde beim Einreichen und für die Werkstatt im Auftrag (bis 20, je Upload zusammen bis 100 MB). Jede Datei wird gegen den Druckbereich geprüft, die Vorschau lässt sich umschalten, per Häkchen zählt eine Datei in den Preis, und „In Slicer öffnen“ fragt nach der Datei.
-- Ein neuer Upload im Auftrag ersetzt die vorhandene Datei nicht mehr, sondern kommt dazu.
-- Vor dem Update eine Sicherung anlegen (inklusive 3D-Dateien): Vorhandene Aufträge werden beim ersten Start in die neue Dateiliste übernommen.
-
-## [1.11.0] – 2026-12-05
-
-### Neu
+- **App auf den Startbildschirm:** Auf Handy und Tablet zeigt die App nach der Anmeldung, wie das geht; wo der Browser es anbietet, mit einem Knopf zum Installieren. Der Hinweis lässt sich wegklicken.
 - **Systemsicherung in der Oberfläche:** Unter Einstellungen → Werkstatt lädst du Datenbank und Bilder herunter und spielst sie nach einer Neuinstallation per Upload wieder ein (Admin-Passwort nötig, Upload bis 100 MB). 3D-Dateien sind nicht enthalten.
 - **3D-Dateien auf eigenem Laufwerk (optional):** `compose.models.yaml` mit `MODELS_PATH` in der `.env`.
 - **Spoolman (optional, experimentell):** Sorten, Farben, Bestand und Preise per Knopf übernehmen. Aufgebrauchte Farben sehen Freunde nicht mehr; ein Preis wird nur ersetzt, wenn Spoolman teurer ist oder noch keiner eingetragen war.
-
-## [1.10.0] – 2026-12-05
-
-### Neu
 - **Saudi-Riyal:** SAR steht unter Einstellungen → Werkstatt → Währung zur Auswahl. Beitrag von bucketphobia (#22), danke!
 
+### Geändert
+- Ein neuer Upload im Auftrag ersetzt die vorhandene Datei nicht mehr, sondern kommt dazu.
+- Vor dem Update eine Sicherung anlegen (inklusive 3D-Dateien): Vorhandene Aufträge werden beim ersten Start in die neue Dateiliste übernommen.
+
 ### Berichtigt
+- **Sicherheit – offene Weiterleitung nach der Anmeldung:** Ein präparierter Link konnte nach dem Login auf eine fremde Seite führen (Tabulatorzeichen im Parameter `next`). Bitte aktualisieren.
 - Der Eintrag zu 1.9.0, MakerWorld werde nicht mehr abgerufen, traf auf die veröffentlichte Fassung nicht zu und ist entfernt. Die App versucht den Abruf weiterhin; MakerWorld blockt ihn, dann steht die Domain als Titel da. Titel und Bild kannst du selbst eintragen.
 
 ## [1.9.0] – 2026-12-04
@@ -191,11 +184,8 @@ Erste Version zum Selbsthosten.
 - Tests, Compose-Prüfung und Docker-Probestart per GitHub Actions, Dependabot für Abhängigkeiten.
 - MIT-Lizenz, `SECURITY.md`, Issue-Vorlagen und `AGENTS.md`.
 
-[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.2...HEAD
-[1.11.2]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.1...v1.11.2
-[1.11.1]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.0...v1.11.1
-[1.11.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.10.0...v1.11.0
-[1.10.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.9.0...v1.10.0
+[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.3...HEAD
+[1.11.3]: https://github.com/neodk2004/pleaseprintit/compare/v1.9.0...v1.11.3
 [1.9.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.7.2...v1.8.0
 [1.7.2]: https://github.com/neodk2004/pleaseprintit/compare/v1.7.1...v1.7.2

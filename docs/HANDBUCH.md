@@ -71,6 +71,8 @@ Danach läuft die App unter `http://<dein-rechner>:8080`. Melde dich mit dem Nam
 
 **Gruppe schrittweise vergrößern:** Es gibt keine feste Obergrenze für Freunde. Lade zuerst drei bis fünf ein, sammle eine Woche lang Rückmeldungen, und lade dann in Schüben nach. Pro Freund sind standardmäßig **50 offene Aufträge** und **500 MB** an 3D-Dateien erlaubt (die Zahl der offenen Aufträge ist in den Einstellungen änderbar). Unter **Freunde** kannst du jemanden jederzeit sperren.
 
+**Als App auf den Startbildschirm.** Auf Handy und Tablet erscheint nach der Anmeldung ein Hinweis, wie das geht, je nach Browser mit dem Knopf **App installieren** (nur über HTTPS). Bietet der Browser keinen Knopf: **Teilen** → **Zum Home-Bildschirm**, in der App dort einmal neu anmelden. **Nicht mehr anzeigen** blendet den Hinweis auf diesem Gerät aus.
+
 ## 4. Der Alltag in der Werkstatt
 
 **So reicht ein Freund einen Wunsch ein.** Über **Neuer Auftrag** fügt er einen Link ein oder zieht eine oder mehrere STL-, 3MF- oder STEP-Dateien in das Feld, wählt Filament und Farbe („Random“ heißt: du suchst aus) und die Stückzahl. Jede Datei wird einzeln gemessen; passt eine nicht aufs Druckbett, sagt die App das sofort.

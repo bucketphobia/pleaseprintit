@@ -606,6 +606,20 @@ T = {
     "Die E-Mail-Adresse im Impressum sieht nicht richtig aus.": ("The email address in the legal notice doesn’t look right.",
                                                                  "L’adresse e-mail des mentions légales semble incorrecte."),
 
+    # --- Hinweis: App auf den Startbildschirm ---
+    "Als App auf den Startbildschirm": ("Add as an app to your home screen", "Ajouter l’app à l’écran d’accueil"),
+    "Tippe im Browser auf „Teilen“ (eventuell erst auf „…“) und dann auf „Zum Home-Bildschirm“.":
+        ("In your browser, tap “Share” (you may need to tap “…” first), then “Add to Home Screen”.",
+         "Dans ton navigateur, touche « Partager » (éventuellement d’abord « … »), puis « Sur l’écran d’accueil »."),
+    "In der App vom Home-Bildschirm meldest du dich einmal neu an.":
+        ("In the app on your home screen you need to sign in once again.",
+         "Dans l’app de l’écran d’accueil, connecte-toi une nouvelle fois."),
+    "Öffne das Menü deines Browsers (⋮) und tippe auf „App installieren“ oder „Zum Startbildschirm hinzufügen“.":
+        ("Open your browser menu (⋮) and tap “Install app” or “Add to Home screen”.",
+         "Ouvre le menu de ton navigateur (⋮) et touche « Installer l’application » ou « Ajouter à l’écran d’accueil »."),
+    "App installieren": ("Install app", "Installer l’application"),
+    "Nicht mehr anzeigen": ("Don’t show again", "Ne plus afficher"),
+
     # --- JavaScript (Upload-Prüfung, 3D-Ansicht, Impressum) ---
     "✗ Die Dateien sind zusammen größer als 100 MB.": ("✗ Together the files are larger than 100 MB.", "✗ Ensemble, les fichiers dépassent 100 Mo."),
     "{name} wird ausgemessen …": ("Measuring {name} …", "Mesure de {name} …"),

@@ -72,6 +72,8 @@ The app then runs at `http://<your-machine>:8080`. Sign in with the name **admin
 
 **Growing the group step by step:** There is no fixed upper limit for friends. Start with three to five, collect feedback for a week, then invite more in batches. By default each friend may have **50 open requests** and **500 MB** of 3D files (the number of open requests can be changed in the settings). Under **Friends** you can block someone at any time.
 
+**App on the home screen.** On phones and tablets a hint appears after sign-in explaining how, with an **Install app** button if the browser offers it (HTTPS only). If the browser offers no button: **Share** → **Add to Home Screen**, then sign in once again in that app. **Don't show again** hides the hint on this device.
+
 ## 4. Everyday use in the workshop
 
 **How a friend submits a request.** Under **New request** they paste a link or drag one or more STL, 3MF or STEP files into the box, choose filament and colour (“Random” means you pick) and the quantity. Every file is measured; if one doesn't fit on the print bed, the app says so right away.

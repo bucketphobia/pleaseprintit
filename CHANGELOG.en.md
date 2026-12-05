@@ -6,32 +6,25 @@ All notable changes to PleasePrintit. Versions follow [Semantic Versioning](http
 
 ## [Unreleased]
 
-## [1.11.2] – 2026-12-05
+## [1.11.3] – 2026-12-05
 
-### Fixed
-- **Security – open redirect after sign-in:** a crafted link could lead to a foreign site after login (tab character in the `next` parameter). Please update.
-
-## [1.11.1] – 2026-12-05
+Combines all releases of this day (1.10.0 to 1.11.3).
 
 ### Added
 - **Several 3D files per request:** for friends when submitting and for the workshop on the request (up to 20, up to 100 MB per upload in total). Each file is checked against the build volume, the preview can be switched, checkboxes decide which files count towards the price, and “Open in slicer” asks which file.
-- A new upload on a request no longer replaces the existing file; it is added.
-- Back up before updating (including 3D files): existing requests are moved into the new file list on first start.
-
-## [1.11.0] – 2026-12-05
-
-### Added
+- **App on the home screen:** on phones and tablets the app explains after sign-in how to add it; where the browser offers it, with an install button. The hint can be dismissed.
 - **System backup in the web interface:** Under Settings → Workshop you download database and images and restore them by upload after a reinstall (admin password required, upload up to 100 MB). 3D files are not included.
 - **3D files on their own drive (optional):** `compose.models.yaml` with `MODELS_PATH` in `.env`.
 - **Spoolman (optional, experimental):** import materials, colours, stock and prices with one button. Friends no longer see used-up colours; a price is only replaced if Spoolman is higher or none was set.
-
-## [1.10.0] – 2026-12-05
-
-### Added
 - **Saudi riyal:** Select SAR under Settings → Workshop → Currency. Contributed by bucketphobia (#22), thanks!
 
-### Corrected
-- The 1.9.0 entry saying MakerWorld is no longer fetched did not apply to the published version and has been removed. The app still tries to fetch it; MakerWorld blocks the request, and the domain is shown as the title. You can enter title and image yourself.
+### Changed
+- A new upload on a request no longer replaces the existing file; it is added.
+- Back up before updating (including 3D files): existing requests are moved into the new file list on first start.
+
+### Fixed
+- **Security – open redirect after sign-in:** a crafted link could lead to a foreign site after login (tab character in the `next` parameter). Please update.
+- The 1.9.0 entry saying MakerWorld is no longer fetched did not apply to the published version and has been removed. The app still tries to fetch it; MakerWorld blocks this, then the domain is shown as title. You can enter title and image yourself.
 
 ## [1.9.0] – 2026-12-04
 
@@ -191,11 +184,8 @@ First self-hosting release.
 - Tests, compose validation and a Docker test run via GitHub Actions, Dependabot for dependencies.
 - MIT license, `SECURITY.md`, issue templates and `AGENTS.md`.
 
-[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.2...HEAD
-[1.11.2]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.1...v1.11.2
-[1.11.1]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.0...v1.11.1
-[1.11.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.10.0...v1.11.0
-[1.10.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.9.0...v1.10.0
+[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.3...HEAD
+[1.11.3]: https://github.com/neodk2004/pleaseprintit/compare/v1.9.0...v1.11.3
 [1.9.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.7.2...v1.8.0
 [1.7.2]: https://github.com/neodk2004/pleaseprintit/compare/v1.7.1...v1.7.2
