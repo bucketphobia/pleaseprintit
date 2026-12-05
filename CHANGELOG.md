@@ -6,6 +6,13 @@ Alle wichtigen Änderungen an PleasePrintit. Versionen folgen [Semantic Versioni
 
 ## [Unreleased]
 
+## [1.11.0] – 2026-12-05
+
+### Neu
+- **Systemsicherung in der Oberfläche:** Unter Einstellungen → Werkstatt lädst du Datenbank und Bilder herunter und spielst sie nach einer Neuinstallation per Upload wieder ein (Admin-Passwort nötig, Upload bis 100 MB). 3D-Dateien sind nicht enthalten.
+- **3D-Dateien auf eigenem Laufwerk (optional):** `compose.models.yaml` mit `MODELS_PATH` in der `.env`.
+- **Spoolman (optional, experimentell):** Sorten, Farben, Bestand und Preise per Knopf übernehmen. Aufgebrauchte Farben sehen Freunde nicht mehr; ein Preis wird nur ersetzt, wenn Spoolman teurer ist oder noch keiner eingetragen war.
+
 ## [1.10.0] – 2026-12-05
 
 ### Neu
@@ -172,7 +179,8 @@ Erste Version zum Selbsthosten.
 - Tests, Compose-Prüfung und Docker-Probestart per GitHub Actions, Dependabot für Abhängigkeiten.
 - MIT-Lizenz, `SECURITY.md`, Issue-Vorlagen und `AGENTS.md`.
 
-[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.7.2...v1.8.0

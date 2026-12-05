@@ -136,6 +136,7 @@ flowchart LR
 - 📊 **Clear status:** submitted → planned → printed (for shipped requests continuing with on its way → delivered, with a tracking number), or rejected with a reason, shown as a progress bar of hexagons with a filament thread that gets thicker from step to step. Optional e-mail notifications that can be paused anytime. Friends see their position in the queue.
 - 💬 **Questions on a request:** friend and workshop write to each other right on the request, and the other side gets an e-mail. Plus an internal note only you can see.
 - 🧵 **Filaments from Bambuddy (optional, experimental):** import types and colours from your [Bambuddy](https://wiki.bambuddy.cool) with one button (**Settings → Connections**, an API key with “Read Status” is enough).
+- 🧵 **Spoolman (optional, experimental):** import materials, colours, stock and prices from [Spoolman](https://github.com/Donkie/Spoolman) with one button; friends no longer see used-up colours.
 - 📬 **E-mail or push on new requests:** you're notified as soon as someone submits something or asks a question, by e-mail and/or as a push notification on your phone via [ntfy](https://ntfy.sh) (self-hosted works too, see the [guide](#optional-push-notifications-via-ntfy)).
 - 📸 **Photo of the finished print:** your friend sees it on the request and gets it with the “Printed” e-mail. With **“Print again”** they can reorder the same thing in one click.
 
@@ -162,6 +163,7 @@ flowchart LR
 - 📄 **Legal notice and privacy page** (German *Impressum* / *Datenschutz*) built in, unreadable for address scrapers.
 - 🍓 **Runs almost anywhere:** prebuilt image for x86 and ARM64, including a Raspberry Pi 4/5 with a 64-bit OS. About 50 MB of RAM when idle, SQLite instead of a database server, HTTPS optional.
 - 💾 **Daily backups** with a verification tool, the last 14 are kept.
+- 📦 **One-click system backup:** download it and upload it again after a reinstall; 3D files on their own drive if you like.
 - 🔒 **Secure by default:** SSRF protection when fetching previews, CSP and HSTS headers, brute-force throttling on logins, container without extra privileges and with a read-only file system. The STEP reader runs isolated in a Web Worker.
 
 </details>

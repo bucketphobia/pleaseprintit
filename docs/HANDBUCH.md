@@ -103,6 +103,10 @@ Danach sieht der Freund seine Aufträge mit Status und, wenn du Preise eingetrag
 - Jetzt sichern: `docker compose run --rm backup python backup.py --once`
 - Prüfen: `docker compose run --rm backup python backup.py --check /backups/<datei>.tar.gz`
 - Wiederherstellen: `docker compose stop app`, Archiv nach `./data` auspacken, `docker compose start app`.
+- **In der Oberfläche** (Einstellungen → Werkstatt → Sicherung des Systems): Datenbank und Bilder herunterladen oder hochladen, bis 100 MB, ohne 3D-Dateien. Nach einer Neuinstallation mit dem Admin-Passwort anmelden und die Datei hochladen. Freunde müssen sich danach neu anmelden. Mit neuem `SECRET_KEY` gespeicherte API-Schlüssel neu eingeben.
+- **3D-Dateien auf eigenem Laufwerk:** App stoppen, `data/models` in den neuen Ordner verschieben, `sudo chown -R 1000:1000 <ordner>`, in `.env` `MODELS_PATH=<ordner>` und `COMPOSE_FILE=compose.yaml:compose.models.yaml` eintragen, `docker compose up -d`.
+
+**Spoolman.** Adresse unter Einstellungen → Verbindungen eintragen, dann unter Filamente „Aus Spoolman übernehmen“. Die App muss Spoolman im Netz erreichen; eine Anmeldung vor Spoolman wird nicht unterstützt. Der Bestand ändert sich nur beim Klick.
 
 ## 5. FAQ
 

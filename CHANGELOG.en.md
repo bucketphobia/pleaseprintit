@@ -6,6 +6,13 @@ All notable changes to PleasePrintit. Versions follow [Semantic Versioning](http
 
 ## [Unreleased]
 
+## [1.11.0] – 2026-12-05
+
+### Added
+- **System backup in the web interface:** Under Settings → Workshop you download database and images and restore them by upload after a reinstall (admin password required, upload up to 100 MB). 3D files are not included.
+- **3D files on their own drive (optional):** `compose.models.yaml` with `MODELS_PATH` in `.env`.
+- **Spoolman (optional, experimental):** import materials, colours, stock and prices with one button. Friends no longer see used-up colours; a price is only replaced if Spoolman is higher or none was set.
+
 ## [1.10.0] – 2026-12-05
 
 ### Added
@@ -172,7 +179,8 @@ First self-hosting release.
 - Tests, compose validation and a Docker test run via GitHub Actions, Dependabot for dependencies.
 - MIT license, `SECURITY.md`, issue templates and `AGENTS.md`.
 
-[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.7.2...v1.8.0
