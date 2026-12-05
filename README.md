@@ -96,6 +96,11 @@ flowchart LR
 <td align="center" width="33%">📦<br><b>Archiv &amp; Statistik</b><br><sub>Suche, Gramm, Kosten pro Monat</sub></td>
 <td align="center" width="33%">🌍<br><b>DE · EN · FR</b><br><sub>App und Status-Mails</sub></td>
 </tr>
+<tr>
+<td align="center" width="33%">🧵<br><b>Spoolman</b><br><sub>Bestand, Farben, Preise</sub></td>
+<td align="center" width="33%">🔄<br><b>Bambuddy</b><br><sub>Farben übernehmen (experimentell)</sub></td>
+<td align="center" width="33%">💾<br><b>Sicherung per Knopf</b><br><sub>Herunterladen und wiederherstellen</sub></td>
+</tr>
 </table>
 
 ### Wer sieht was?
@@ -136,7 +141,7 @@ flowchart LR
 - 📊 **Klarer Status:** Eingereicht → Geplant → Gedruckt (bei Versand weiter Unterwegs → Zugestellt, mit Sendungsnummer), oder Abgelehnt mit Grund, als Ablauf-Leiste mit Sechsecken und einem Filament-Faden, der von Schritt zu Schritt dicker wird. Auf Wunsch per E-Mail, jederzeit pausierbar. Freunde sehen ihren Platz in der Warteschlange.
 - 📦 **Versand mit Sendungsnummer:** Nach „Gedruckt“ folgen **Unterwegs** und **Zugestellt**. Beim Setzen auf „Unterwegs“ trägst du eine Sendungsnummer oder einen Verfolgungs-Link ein, der Freund bekommt ihn in der Mail und sieht ihn im Auftrag und kann die Lieferung selbst verfolgen. Wer abholt, sieht die Schritte nicht.
 - 💬 **Rückfragen am Auftrag:** Freund und Werkstatt schreiben sich direkt am Auftrag, die andere Seite bekommt eine Mail. Dazu eine interne Notiz, die nur du siehst.
-- 🧵 **Filamente aus Bambuddy (optional, experimentell):** Sorten und Farben per Knopf aus deinem [Bambuddy](https://wiki.bambuddy.cool) übernehmen (**Einstellungen → Verbindungen**, API-Schlüssel mit „Read Status“ genügt).
+- 🔄 **Filamente aus Bambuddy (optional, experimentell):** Sorten und Farben per Knopf aus deinem [Bambuddy](https://wiki.bambuddy.cool) übernehmen (**Einstellungen → Verbindungen**, API-Schlüssel mit „Read Status“ genügt).
 - 🧵 **Spoolman (optional, experimentell):** Sorten, Farben, Bestand und Preise per Knopf aus [Spoolman](https://github.com/Donkie/Spoolman) übernehmen; aufgebrauchte Farben sehen Freunde nicht mehr.
 - 📬 **Mail oder Push bei neuem Wunsch:** Du bekommst Bescheid, sobald jemand etwas einreicht oder eine Rückfrage schreibt, per Mail und/oder als Push-Nachricht aufs Handy über [ntfy](https://ntfy.sh) (auch mit eigenem Server, siehe [Anleitung](#optional-push-nachrichten-über-ntfy)).
 - 📸 **Foto vom fertigen Druck:** Der Freund sieht es im Auftrag und bekommt es mit der Mail „Gedruckt“. Mit **„Nochmal drucken“** bestellt er dasselbe mit einem Klick erneut.
@@ -193,17 +198,19 @@ Es gibt inzwischen drei freie, selbst gehostete Tools für Druckwünsche. Sie si
 | **💶 Kosten und Planung** | | | |
 | Materialkosten | ✅ pro Auftrag und pro Freund | ➖ | ➖ |
 | Vorab zahlen (Haken oder Guthaben) | ✅ optional, pro Freund | ➖ | ➖ |
-| Mehrere Drucker | ➖ | ➖ | ✅ mit Auto-Zuteilung |
+| Spoolman / Bambuddy | ✅ Import per Knopf (experimentell) | ➖ | ✅ Spoolman-Bestand, Druckmeldungen aus Bambuddy |
+| Mehrere Drucker | 🟡 [Farm-Edition](https://github.com/neodk2004/pleaseprintit-farm) (Beta) | ➖ | ✅ mit Auto-Zuteilung |
 | **🔒 Betrieb** | | | |
 | Anmeldung | Einladung + Passwort | Einladung, Passkeys, SSO | Einladung, SSO, 2FA |
+| Sicherung | ✅ täglich, Download und Wiederherstellen in der Oberfläche | 🟡 von Hand nach Anleitung | ✅ automatisch |
 | Raspberry Pi (ARM64) | ✅ | 🟡 nur x86 | ✅ |
 | Server-Bedarf | **SQLite, ~50 MB RAM** | Postgres, ~1 GB RAM, HTTPS Pflicht | SQLite oder Postgres |
 | Oberfläche | Deutsch, Englisch, Französisch | Englisch | Englisch, Französisch, Deutsch |
 | Lizenz | MIT | AGPL-3.0 | AGPL-3.0 |
 
-<sub>Stand November 2026, nach den Angaben in den READMEs der Projekte. Etwas falsch? Bitte ein Issue aufmachen.</sub>
+<sub>Stand November 2026 (Spoolman/Bambuddy und Sicherung: Dezember 2026), nach den Angaben in den READMEs der Projekte. Etwas falsch? Bitte ein Issue aufmachen.</sub>
 
-**Was PleasePrintit bewusst nicht hat:** Single Sign-on, eine Programmierschnittstelle, mehrere Drucker, echte Bezahlabwicklung (Zahlungsdienste, Bankdaten). Das hält die App klein: wenige Python-Dateien, die man an einem Abend durchgelesen hat, und ein Start mit einem Befehl.
+**Was PleasePrintit bewusst nicht hat:** Single Sign-on, eine Programmierschnittstelle, mehrere Drucker (dafür gibt es die Farm-Beta), echte Bezahlabwicklung (Zahlungsdienste, Bankdaten). Das hält die App klein: wenige Python-Dateien, die man an einem Abend durchgelesen hat, und ein Start mit einem Befehl.
 
 | Du … | Dann passt |
 |---|---|

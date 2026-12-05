@@ -96,6 +96,11 @@ flowchart LR
 <td align="center" width="33%">📦<br><b>Archive &amp; statistics</b><br><sub>Search, grams, cost per month</sub></td>
 <td align="center" width="33%">🌍<br><b>DE · EN · FR</b><br><sub>App and status e-mails</sub></td>
 </tr>
+<tr>
+<td align="center" width="33%">🧵<br><b>Spoolman</b><br><sub>Stock, colours, prices</sub></td>
+<td align="center" width="33%">🔄<br><b>Bambuddy</b><br><sub>Import colours (experimental)</sub></td>
+<td align="center" width="33%">💾<br><b>One-click backup</b><br><sub>Download and restore</sub></td>
+</tr>
 </table>
 
 ### Who sees what?
@@ -135,7 +140,7 @@ flowchart LR
 
 - 📊 **Clear status:** submitted → planned → printed (for shipped requests continuing with on its way → delivered, with a tracking number), or rejected with a reason, shown as a progress bar of hexagons with a filament thread that gets thicker from step to step. Optional e-mail notifications that can be paused anytime. Friends see their position in the queue.
 - 💬 **Questions on a request:** friend and workshop write to each other right on the request, and the other side gets an e-mail. Plus an internal note only you can see.
-- 🧵 **Filaments from Bambuddy (optional, experimental):** import types and colours from your [Bambuddy](https://wiki.bambuddy.cool) with one button (**Settings → Connections**, an API key with “Read Status” is enough).
+- 🔄 **Filaments from Bambuddy (optional, experimental):** import types and colours from your [Bambuddy](https://wiki.bambuddy.cool) with one button (**Settings → Connections**, an API key with “Read Status” is enough).
 - 🧵 **Spoolman (optional, experimental):** import materials, colours, stock and prices from [Spoolman](https://github.com/Donkie/Spoolman) with one button; friends no longer see used-up colours.
 - 📬 **E-mail or push on new requests:** you're notified as soon as someone submits something or asks a question, by e-mail and/or as a push notification on your phone via [ntfy](https://ntfy.sh) (self-hosted works too, see the [guide](#optional-push-notifications-via-ntfy)).
 - 📸 **Photo of the finished print:** your friend sees it on the request and gets it with the “Printed” e-mail. With **“Print again”** they can reorder the same thing in one click.
@@ -192,17 +197,19 @@ There are now three free, self-hosted tools for print requests. They come in dif
 | **💶 Cost and planning** | | | |
 | Material cost | ✅ per request and per friend | ➖ | ➖ |
 | Pay in advance (tick or credit) | ✅ optional, per friend | ➖ | ➖ |
-| Several printers | ➖ | ➖ | ✅ with auto-assignment |
+| Spoolman / Bambuddy | ✅ import by button (experimental) | ➖ | ✅ Spoolman stock, print reports from Bambuddy |
+| Several printers | 🟡 [Farm edition](https://github.com/neodk2004/pleaseprintit-farm) (beta) | ➖ | ✅ with auto-assignment |
 | **🔒 Operation** | | | |
 | Sign-in | invite + password | invite, passkeys, SSO | invite, SSO, 2FA |
+| Backup | ✅ daily, download and restore in the web interface | 🟡 manual, following the guide | ✅ automatic |
 | Raspberry Pi (ARM64) | ✅ | 🟡 x86 only | ✅ |
 | Server needs | **SQLite, ~50 MB RAM** | Postgres, ~1 GB RAM, HTTPS required | SQLite or Postgres |
 | UI language | German, English, French | English | English, French, German |
 | License | MIT | AGPL-3.0 | AGPL-3.0 |
 
-<sub>As of November 2026, based on each project's README. Something wrong? Please open an issue.</sub>
+<sub>As of November 2026 (Spoolman/Bambuddy and backup: December 2026), based on each project's README. Something wrong? Please open an issue.</sub>
 
-**What PleasePrintit deliberately leaves out:** single sign-on, an API, multiple printers, real payment processing (payment services, bank details). That keeps it small: a handful of Python files you can read in an evening, started with one command.
+**What PleasePrintit deliberately leaves out:** single sign-on, an API, multiple printers (that is what the Farm beta is for), real payment processing (payment services, bank details). That keeps it small: a handful of Python files you can read in an evening, started with one command.
 
 | You … | Then pick |
 |---|---|
