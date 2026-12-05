@@ -828,6 +828,11 @@ assert "USD" in _h and "Neues Angebot" in _h, "Währung USD im Auftrag"
 assert "USD" in admin.get("/settings?tab=werkstatt").data.decode()
 with A.app.test_request_context():
     assert A.money(12.5) == "12,50 USD"
+assert admin.post("/settings/currency", data={"currency": "SAR"}).status_code == 302
+assert 'value="SAR" selected' in admin.get("/settings?tab=werkstatt").data.decode()
+assert "SAR/kg" in admin.get("/settings?tab=filamente").data.decode()
+with A.app.test_request_context():
+    assert A.money(12.5) == "12,50 SAR"
 assert admin.post("/settings/currency", data={"currency": "EUR"}).status_code == 302
 # Aussehen: Design und Werkstattname (nur Werkstatt), ungültiges Design abgelehnt, Name wird escaped und gekürzt
 assert 'data-design="werkstatt"' in admin.get("/").data.decode() and "<span>Please<b>Print</b>it</span>" in admin.get("/").data.decode()

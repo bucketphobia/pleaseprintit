@@ -578,7 +578,7 @@ def form_num(name, lo, hi, msg=None, digits=2):
         abort(400, msg or _("Bitte eine Zahl eingeben."))
 
 
-CURRENCIES = ("EUR", "USD", "GBP", "CHF", "CAD", "AUD", "SEK", "NOK", "DKK", "PLN", "CZK")
+CURRENCIES = ("EUR", "USD", "GBP", "CHF", "CAD", "AUD", "SEK", "NOK", "DKK", "PLN", "CZK", "SAR")
 
 
 def cur_code():

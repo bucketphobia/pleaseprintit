@@ -6,6 +6,14 @@ Alle wichtigen Änderungen an PleasePrintit. Versionen folgen [Semantic Versioni
 
 ## [Unreleased]
 
+## [1.10.0] – 2026-12-05
+
+### Neu
+- **Saudi-Riyal:** SAR steht unter Einstellungen → Werkstatt → Währung zur Auswahl. Beitrag von bucketphobia (#22), danke!
+
+### Berichtigt
+- Der Eintrag zu 1.9.0, MakerWorld werde nicht mehr abgerufen, traf auf die veröffentlichte Fassung nicht zu und ist entfernt. Die App versucht den Abruf weiterhin; MakerWorld blockt ihn, dann steht die Domain als Titel da. Titel und Bild kannst du selbst eintragen.
+
 ## [1.9.0] – 2026-12-04
 
 ### Neu
@@ -14,7 +22,6 @@ Alle wichtigen Änderungen an PleasePrintit. Versionen folgen [Semantic Versioni
 - **Handbuch** ([docs/HANDBUCH.md](docs/HANDBUCH.md), auch auf [Englisch](docs/MANUAL.md)): Installation, erste Schritte, Freunde einladen, Alltag in der Werkstatt, FAQ und Troubleshooting für häufige Fehler beim Installieren, jeweils mit Screenshots (Demodaten). Die Bilder in der README sind neu aufgenommen, die englische README zeigt sie mit englischer Oberfläche.
 
 ### Behoben
-- **MakerWorld wird nicht mehr abgerufen:** MakerWorld verbietet den automatischen Abruf (Nutzungsbedingungen, Abschnitt 9) und hat auf Nachfrage keine Ausnahme erlaubt. Bei Links auf `makerworld.com` fragt die App die Seite deshalb gar nicht mehr an; Titel und Bild trägst du selbst ein, der Link bleibt am Auftrag. Alle anderen Seiten sind unverändert.
 - `.env.example`: Die Zeilen `PUBLIC_URL` und `COMPOSE_FILE` für einen anderen Server standen aktiv in der Vorlage. Wer sie unverändert kopierte, bekam einen Compose-Fehler (fehlende `compose.server.yaml`) und falsche Einladungslinks. Beide Zeilen sind jetzt auskommentiert, `PUBLIC_URL` mit einer neutralen Beispieladresse.
 
 ## [1.8.0] – 2026-11-28
@@ -165,7 +172,8 @@ Erste Version zum Selbsthosten.
 - Tests, Compose-Prüfung und Docker-Probestart per GitHub Actions, Dependabot für Abhängigkeiten.
 - MIT-Lizenz, `SECURITY.md`, Issue-Vorlagen und `AGENTS.md`.
 
-[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.7.2...v1.8.0
 [1.7.2]: https://github.com/neodk2004/pleaseprintit/compare/v1.7.1...v1.7.2

@@ -6,6 +6,14 @@ All notable changes to PleasePrintit. Versions follow [Semantic Versioning](http
 
 ## [Unreleased]
 
+## [1.10.0] – 2026-12-05
+
+### Added
+- **Saudi riyal:** Select SAR under Settings → Workshop → Currency. Contributed by bucketphobia (#22), thanks!
+
+### Corrected
+- The 1.9.0 entry saying MakerWorld is no longer fetched did not apply to the published version and has been removed. The app still tries to fetch it; MakerWorld blocks the request, and the domain is shown as the title. You can enter title and image yourself.
+
 ## [1.9.0] – 2026-12-04
 
 ### Added
@@ -14,7 +22,6 @@ All notable changes to PleasePrintit. Versions follow [Semantic Versioning](http
 - **Manual** ([docs/MANUAL.md](docs/MANUAL.md), also in [German](docs/HANDBUCH.md)): installation, first steps, inviting friends, everyday use in the workshop, FAQ and troubleshooting for common installation problems, each with screenshots (demo data). The README images were retaken, and the English README shows them with the English interface.
 
 ### Fixed
-- **MakerWorld is no longer fetched:** MakerWorld forbids automated retrieval (Terms of Use, section 9) and declined an exception when asked. For links to `makerworld.com` the app no longer contacts the site at all; you enter title and image yourself, and the link stays on the request. All other sites are unchanged.
 - `.env.example`: the `PUBLIC_URL` and `COMPOSE_FILE` lines meant for a different server were active in the template. Copying it unchanged caused a Compose error (missing `compose.server.yaml`) and wrong invite links. Both lines are now commented out, `PUBLIC_URL` with a neutral example address.
 
 ## [1.8.0] – 2026-11-28
@@ -165,7 +172,8 @@ First self-hosting release.
 - Tests, compose validation and a Docker test run via GitHub Actions, Dependabot for dependencies.
 - MIT license, `SECURITY.md`, issue templates and `AGENTS.md`.
 
-[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.7.2...v1.8.0
 [1.7.2]: https://github.com/neodk2004/pleaseprintit/compare/v1.7.1...v1.7.2
