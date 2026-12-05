@@ -6,6 +6,13 @@ Alle wichtigen Änderungen an PleasePrintit. Versionen folgen [Semantic Versioni
 
 ## [Unreleased]
 
+## [1.11.1] – 2026-12-05
+
+### Neu
+- **Mehrere 3D-Dateien pro Auftrag:** für Freunde beim Einreichen und für die Werkstatt im Auftrag (bis 20, je Upload zusammen bis 100 MB). Jede Datei wird gegen den Druckbereich geprüft, die Vorschau lässt sich umschalten, per Häkchen zählt eine Datei in den Preis, und „In Slicer öffnen“ fragt nach der Datei.
+- Ein neuer Upload im Auftrag ersetzt die vorhandene Datei nicht mehr, sondern kommt dazu.
+- Vor dem Update eine Sicherung anlegen (inklusive 3D-Dateien): Vorhandene Aufträge werden beim ersten Start in die neue Dateiliste übernommen.
+
 ## [1.11.0] – 2026-12-05
 
 ### Neu
@@ -179,7 +186,8 @@ Erste Version zum Selbsthosten.
 - Tests, Compose-Prüfung und Docker-Probestart per GitHub Actions, Dependabot für Abhängigkeiten.
 - MIT-Lizenz, `SECURITY.md`, Issue-Vorlagen und `AGENTS.md`.
 
-[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.0...HEAD
+[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.1...HEAD
+[1.11.1]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.8.0...v1.9.0

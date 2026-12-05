@@ -74,7 +74,7 @@ The app then runs at `http://<your-machine>:8080`. Sign in with the name **admin
 
 ## 4. Everyday use in the workshop
 
-**How a friend submits a request.** Under **New request** they paste a link or drag an STL, 3MF or STEP file into the box, choose filament and colour (“Random” means you pick) and the quantity. If the model doesn't fit on the print bed, the app says so right away.
+**How a friend submits a request.** Under **New request** they paste a link or drag one or more STL, 3MF or STEP files into the box, choose filament and colour (“Random” means you pick) and the quantity. Every file is measured; if one doesn't fit on the print bed, the app says so right away.
 
 <p align="center"><img src="new-request.en.png" alt="New request form: link or file, filament and colour, quantity and title" width="60%"></p>
 
@@ -87,6 +87,13 @@ After that the friend sees their requests with status and, if you have set price
 <p align="center"><img src="auftraege.en.png" alt="The workshop's request list with status, filament, weight and material cost" width="80%"></p>
 
 **One request.** Rotatable 3D preview, dimensions and the check whether the model fits on the print bed. The status runs **Submitted → Planned → Printed** (optionally on through *On its way* to *Delivered*, with a tracking number) or **Declined** with a reason. One click opens the file in your slicer.
+
+**Several files in one request** (up to 20, up to 100 MB per upload in total), for example for multi-part models:
+
+- Clicking a file name shows that part in the 3D preview.
+- Use the checkboxes to choose which files count towards the price, then **Save selection**. One piece is one set of all ticked files. Prices already charged or fixed don't change.
+- The slicer buttons ask which file to open. Each file can be downloaded or deleted on its own.
+- Under **Add more 3D files** you add files later, also to a link. To replace one, delete the old file. For parts that are too big, the workshop only gets a notice.
 
 <p align="center"><img src="auftrag-3d.en.png" alt="Request with rotatable 3D preview, progress and cost estimate in dark mode" width="80%"></p>
 
@@ -118,7 +125,7 @@ Yes, but only once and only through an invite link. Nobody gets in without an in
 The app is free (MIT licence). It doesn't process any money. Pay in advance, credit and price negotiation only calculate; payment happens outside the app (cash, PayPal).
 
 **Which files and links work?**
-Files: STL, 3MF, STEP up to 100 MB. Links: any link. The app fetches title and image automatically from Printables; for Thingiverse and Cults3D with your own free access; for MakerWorld the friend enters title and image themselves (the site blocks automated access).
+Files: STL, 3MF, STEP, several per request (up to 20, up to 100 MB per upload in total). Links: any link. The app fetches title and image automatically from Printables; for Thingiverse and Cults3D with your own free access; for MakerWorld the friend enters title and image themselves (the site blocks automated access).
 
 **Do I need a domain and HTTPS?**
 Only if your friends should reach the app from outside your home network. On your own Wi-Fi, `http://<machine>:8080` is enough.

@@ -229,8 +229,20 @@ assert admin.post(f"/entry/{w_id}/model", data=cube(), content_type="multipart/f
 page = ben.get(f"/entry/{w_id}").data.decode()
 assert "1 g" in page and "0,03 €" in page and "127.0.0.1/wuerfel" in page   # 1 cm³ × 1,27 × 100 % × 20 €/kg
 old = con.execute("SELECT file FROM links WHERE id = ?", (w_id,)).fetchone()[0]
+# Zweite Datei kommt dazu; Häkchen bestimmen den Preis; Löschen räumt die Platte auf
 admin.post(f"/entry/{w_id}/model", data=cube(), content_type="multipart/form-data")
-assert not os.path.exists(os.path.join(A.MODELS, old)), "alte Datei nicht gelöscht"
+p1, p2 = [r[0] for r in con.execute("SELECT id FROM parts WHERE link_id = ? ORDER BY id", (w_id,))]
+vol = lambda: con.execute("SELECT volume FROM links WHERE id = ?", (w_id,)).fetchone()[0]  # noqa: E731
+assert os.path.exists(os.path.join(A.MODELS, old)) and round(vol(), 3) == 2
+assert ben.post(f"/entry/{w_id}/parts", data={"priced": p1}).status_code == 403
+assert ben.post(f"/entry/{w_id}/parts/{p2}/delete").status_code == 403
+assert admin.post(f"/entry/{w_id}/parts", data={"priced": p2}).status_code == 302 and round(vol(), 3) == 1
+assert ben.get(f"/models/{w_id}/file?part={p2}").data == CUBE
+assert ben.get(f"/models/{w_id}/file?part=99999").status_code == 404
+assert ben.get(f"/entry/{w_id}?part={p2}").status_code == 200
+admin.post(f"/entry/{w_id}/parts", data={"priced": [p1, p2]})
+assert admin.post(f"/entry/{w_id}/parts/{p1}/delete").status_code == 302
+assert not os.path.exists(os.path.join(A.MODELS, old)) and round(vol(), 3) == 1, "gelöschte Datei"
 # „Für dich gedruckt“: zählt nur Gedrucktes, Freund im Profil, Werkstatt in der Freundesliste
 assert "0,03 €" not in ben.get("/me").data.decode()
 was = con.execute("SELECT status FROM links WHERE id = ?", (w_id,)).fetchone()[0]
@@ -647,7 +659,7 @@ r = carl.post("/orders", data={"model": (io.BytesIO(STEP), "Halter.STEP"), "choi
                                "dims_y": "10", "dims_z": "10"}, content_type="multipart/form-data")
 sid = int(r.headers["Location"].rsplit("/", 1)[1])
 page = carl.get(f"/entry/{sid}").data.decode()
-assert 'data-kind="step"' in page and f'data-measure="/entry/{sid}/measure"' in page
+assert 'data-kind="step"' in page and f'data-measure="/entry/{sid}/measure?part=' in page
 assert carl.get(f"/models/{sid}/file").data == STEP
 admin.post("/settings/bed", data={"bed_x": "100", "bed_y": "100", "bed_z": "100"})
 assert anna.post(f"/entry/{sid}/measure", data={"volume": "1"}).status_code == 404, "fremder Auftrag"
@@ -1022,4 +1034,22 @@ assert "Spool-Grau" in ben.get("/new").data.decode(), "wieder da"
 sqlite3.connect(A.DB, isolation_level=None).execute("UPDATE colors SET empty = 1 WHERE id = ?", (grey,))
 assert admin.post("/settings/spoolman", data={"spoolman_url": ""}).status_code == 302
 assert not sql("SELECT 1 FROM colors WHERE empty")
+
+# Mehrere Dateien beim Einreichen: jede wird geprüft; eine kaputte verwirft alle; Slicer fragt nach der Datei
+many = lambda *names: [(io.BytesIO(CUBE), n) for n in names]  # noqa: E731
+before = len(os.listdir(A.MODELS))
+bad_files = many("a.stl") + [(io.BytesIO(b"kein stl"), "b.stl")]
+assert ben.post("/orders", data={"model": bad_files, "choice": f"r:{pid}"}).status_code == 400
+admin.post("/settings/bed", data={"bed_x": "256", "bed_y": "256", "bed_z": "200"})
+too_big = {"model": many("a.stl", "b.stl"), "choice": f"r:{pid}", "dims_x": ["10", "999"], "dims_y": ["10", "999"], "dims_z": ["10", "999"]}
+assert ben.post("/orders", data=too_big).status_code == 400, "zweite Datei zu groß"
+assert len(os.listdir(A.MODELS)) == before, "nichts liegen geblieben"
+r = ben.post("/orders", data={"model": many("a.stl", "b.stl"), "choice": f"r:{pid}"})
+multi = int(r.headers["Location"].rsplit("/", 1)[1])
+row = sql("SELECT file_name, size, volume FROM links WHERE id = ?", multi)[0]
+assert row[0] == "a.stl" and row[1] == 2 * len(CUBE) and round(row[2], 3) == 2, tuple(row)
+admin.post("/settings/slicers", data={"slicer": "orca"})
+page = admin.get(f"/entry/{multi}").data.decode()
+assert "Welche Datei soll geöffnet werden?" in page and page.count("orcaslicer://") == 2
+assert anon.get(urlparse(unquote(page.split("orcaslicer://open?file=")[2].split('"')[0])).path).data == CUBE
 print("OK")

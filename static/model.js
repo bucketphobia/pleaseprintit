@@ -61,3 +61,28 @@ const LOCALE = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR' }[document.documentElemen
 export const mm = (v) => v.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
 export const fmt = (d) => d.map(mm).join(' × ');
 export const parseBed = (s) => (s || '0,0,0').split(',').map(Number);
+
+const MAX = 100 * 1024 * 1024;   // gilt je Upload für alle Dateien zusammen
+
+/** Alle gewählten Dateien ausmessen → { dims: [[x,y,z]|null], text, bad: passt etwas nicht oder ist unlesbar }. */
+export async function checkFiles(files, bed) {
+  const list = [...files];
+  if (list.reduce((s, f) => s + f.size, 0) > MAX) return { dims: [], text: t('✗ Die Dateien sind zusammen größer als 100 MB.'), bad: true, tooBig: true };
+  const dims = [], lines = [];
+  let bad = false;
+  for (const file of list) {
+    const name = list.length > 1 ? file.name + ': ' : '';
+    try {
+      const d = measure(await parseModel(await file.arrayBuffer(), kindOf(file.name)));
+      dims.push(d);
+      if (!bed.some((b) => b > 0)) lines.push(name + t('Maße: {d} mm', { d: fmt(d) }));
+      else if (fits(d, bed)) lines.push(name + t('✓ Maße: {d} mm – passt aufs Druckbett', { d: fmt(d) }));
+      else { bad = true; lines.push(name + t('✗ Maße: {d} mm – zu groß für den Druckbereich ({bed} mm)', { d: fmt(d), bed: fmt(bed) })); }
+    } catch (err) {
+      console.error(err);
+      dims.push(null);
+      lines.push(name + t('Die Datei konnte nicht gelesen werden. Ist es eine echte STL-, 3MF- oder STEP-Datei?'));
+    }
+  }
+  return { dims, text: lines.join('\n'), bad };
+}

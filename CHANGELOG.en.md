@@ -6,6 +6,13 @@ All notable changes to PleasePrintit. Versions follow [Semantic Versioning](http
 
 ## [Unreleased]
 
+## [1.11.1] – 2026-12-05
+
+### Added
+- **Several 3D files per request:** for friends when submitting and for the workshop on the request (up to 20, up to 100 MB per upload in total). Each file is checked against the build volume, the preview can be switched, checkboxes decide which files count towards the price, and “Open in slicer” asks which file.
+- A new upload on a request no longer replaces the existing file; it is added.
+- Back up before updating (including 3D files): existing requests are moved into the new file list on first start.
+
 ## [1.11.0] – 2026-12-05
 
 ### Added
@@ -179,7 +186,8 @@ First self-hosting release.
 - Tests, compose validation and a Docker test run via GitHub Actions, Dependabot for dependencies.
 - MIT license, `SECURITY.md`, issue templates and `AGENTS.md`.
 
-[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.0...HEAD
+[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.1...HEAD
+[1.11.1]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.8.0...v1.9.0

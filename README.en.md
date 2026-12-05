@@ -119,7 +119,7 @@ flowchart LR
 <details open>
 <summary><b>📥 Submitting requests</b></summary>
 
-- 🔗 **Requests by link or file:** a link to Printables, MakerWorld or Thingiverse, or your own STL, 3MF or STEP file. Title and preview image are fetched automatically: for Printables with no extra setup, for Thingiverse and Cults3D with your own free access (see the [guide](#optional-preview-for-thingiverse-and-cults3d)). **MakerWorld currently blocks automatic fetching**: there you enter the title and an image yourself (collapsible in the form). Fetching will follow as soon as it becomes possible.
+- 🔗 **Requests by link or file:** a link to Printables, MakerWorld or Thingiverse, or your own STL, 3MF or STEP files, several per request (you choose which count towards the price). Title and preview image are fetched automatically: for Printables with no extra setup, for Thingiverse and Cults3D with your own free access (see the [guide](#optional-preview-for-thingiverse-and-cults3d)). **MakerWorld currently blocks automatic fetching**: there you enter the title and an image yourself (collapsible in the form). Fetching will follow as soon as it becomes possible.
 - 🧊 **3D preview in the browser:** rotate the model, see its dimensions, and check whether it fits your build plate. STEP files from CAD programs are read and measured right in the browser, too.
 - 🎨 **Filaments and colors:** you maintain what you have in stock. Friends pick from it or choose “Random”. Add a price per kg to get a material cost estimate.
 
@@ -128,7 +128,7 @@ flowchart LR
 <details>
 <summary><b>🛠️ Workshop routine</b></summary>
 
-- 🖨️ **Open in slicer:** one click on a request opens the 3D file directly in OrcaSlicer, Bambu Studio or Creality Print on your computer. Pick which buttons appear in the settings.
+- 🖨️ **Open in slicer:** one click on a request opens the 3D file directly in OrcaSlicer, Bambu Studio or Creality Print on your computer; with several files the button asks which one. Pick which buttons appear in the settings.
 - 📦 **Archive with search:** printed and rejected requests move to the archive after a configurable period or with a button (several at once). Find them again by title, file, friend or date range.
 - 📈 **Statistics:** requests, grams and material cost per month, popular filaments and colors, waiting time and rejection reasons for you. Every friend sees their own numbers on their profile.
 - 🎨 **Your own look:** Under Settings → Workshop you give your workshop its **own name** and pick one of **nine designs** with their own layout, in light and dark: Workshop, Forest, Blueprint, Glass, Aurora, Panel, Terminal, Newspaper and Pop. The name, accent colour, font and logo colour also go into the **status emails** (with a plain-text version), so they are clearly recognisable as coming from your workshop.

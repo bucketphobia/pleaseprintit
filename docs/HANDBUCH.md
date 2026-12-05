@@ -73,7 +73,7 @@ Danach läuft die App unter `http://<dein-rechner>:8080`. Melde dich mit dem Nam
 
 ## 4. Der Alltag in der Werkstatt
 
-**So reicht ein Freund einen Wunsch ein.** Über **Neuer Auftrag** fügt er einen Link ein oder zieht eine STL-, 3MF- oder STEP-Datei in das Feld, wählt Filament und Farbe („Random“ heißt: du suchst aus) und die Stückzahl. Passt das Modell nicht aufs Druckbett, sagt die App das sofort.
+**So reicht ein Freund einen Wunsch ein.** Über **Neuer Auftrag** fügt er einen Link ein oder zieht eine oder mehrere STL-, 3MF- oder STEP-Dateien in das Feld, wählt Filament und Farbe („Random“ heißt: du suchst aus) und die Stückzahl. Jede Datei wird einzeln gemessen; passt eine nicht aufs Druckbett, sagt die App das sofort.
 
 <p align="center"><img src="neuer-auftrag.png" alt="Formular Neuer Auftrag: Link oder Datei, Filament und Farbe, Stückzahl und Titel" width="60%"></p>
 
@@ -86,6 +86,13 @@ Danach sieht der Freund seine Aufträge mit Status und, wenn du Preise eingetrag
 <p align="center"><img src="auftraege.png" alt="Auftragsliste der Werkstatt mit Status, Filament, Gewicht und Materialkosten" width="80%"></p>
 
 **Ein Auftrag.** Drehbare 3D-Vorschau, Maße und die Prüfung, ob das Modell aufs Druckbett passt. Der Status läuft **Eingereicht → Geplant → Gedruckt** (optional weiter über *Unterwegs* zu *Zugestellt*, mit Sendungsnummer) oder **Abgelehnt** mit Grund. Mit einem Klick öffnest du die Datei im Slicer.
+
+**Mehrere Dateien in einem Auftrag** (bis 20, je Upload zusammen bis 100 MB), etwa für mehrteilige Modelle:
+
+- Ein Klick auf den Dateinamen zeigt dieses Teil in der 3D-Vorschau.
+- Mit den Häkchen wählst du, welche Dateien in den Preis zählen, dann **Auswahl speichern**. Ein Stück ist ein Satz aller angehakten Dateien. Schon abgebuchte oder festgehaltene Preise ändern sich dadurch nicht.
+- Die Slicer-Knöpfe fragen, welche Datei geöffnet werden soll. Jede Datei lässt sich einzeln herunterladen oder löschen.
+- Unter **Weitere 3D-Dateien hinzufügen** legst du Dateien nach, auch zu einem Link. Zum Ersetzen die alte Datei löschen. Bei zu großen Teilen bekommst du als Werkstatt nur einen Hinweis.
 
 <p align="center"><img src="auftrag-3d.png" alt="Auftrag mit drehbarer 3D-Vorschau, Fortschritt und Kostenschätzung im dunklen Design" width="80%"></p>
 
@@ -117,7 +124,7 @@ Ja, aber nur einmal und nur per Einladungslink. Ohne Einladung kommt niemand rei
 Die App ist kostenlos (MIT-Lizenz). Sie verarbeitet kein Geld. Vorab-Zahlung, Guthaben und Preis-Aushandeln rechnen nur mit; bezahlt wird außerhalb der App (bar, PayPal).
 
 **Welche Dateien und Links gehen?**
-Dateien: STL, 3MF, STEP bis 100 MB. Links: jeder Link. Titel und Bild holt die App automatisch von Printables; bei Thingiverse und Cults3D mit einem eigenen, kostenlosen Zugang; bei MakerWorld gibt der Freund Titel und Bild selbst an (die Seite sperrt den Abruf).
+Dateien: STL, 3MF, STEP, auch mehrere pro Auftrag (bis 20, je Upload zusammen bis 100 MB). Links: jeder Link. Titel und Bild holt die App automatisch von Printables; bei Thingiverse und Cults3D mit einem eigenen, kostenlosen Zugang; bei MakerWorld gibt der Freund Titel und Bild selbst an (die Seite sperrt den Abruf).
 
 **Brauche ich eine Domain und HTTPS?**
 Nur, wenn deine Freunde von außerhalb deines Heimnetzes zugreifen sollen. Im eigenen WLAN genügt `http://<rechner>:8080`.

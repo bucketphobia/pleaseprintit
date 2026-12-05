@@ -244,7 +244,6 @@ T = {
         ("Some sites (e.g. MakerWorld) forbid automatic fetching. Then enter the title (below) and an image yourself.",
          "Certains sites (p. ex. MakerWorld) interdisent la récupération automatique. Indique alors toi-même le titre (en bas) et une image."),
     "STL, 3MF oder STEP hierher ziehen": ("Drop an STL, 3MF or STEP here", "Dépose un STL, 3MF ou STEP ici"),
-    "oder klicken zum Auswählen · bis 100 MB": ("or click to choose · up to 100 MB", "ou clique pour choisir · jusqu’à 100 Mo"),
     "Druckbereich der Werkstatt: max. {dims} mm": ("Workshop build volume: max. {dims} mm",
                                                    "Volume d’impression de l’atelier : max. {dims} mm"),
     "(0 = beliebig)": ("(0 = any)", "(0 = illimité)"),
@@ -308,7 +307,6 @@ T = {
     "Mit Freitext ablehnen": ("Decline with free text", "Refuser avec ce texte"),
     "Datei herunterladen": ("Download file", "Télécharger le fichier"),
     "Link öffnen": ("Open link", "Ouvrir le lien"),
-    "3D-Datei ersetzen": ("Replace 3D file", "Remplacer le fichier 3D"),
     "3D-Datei hinterlegen": ("Attach 3D file", "Joindre un fichier 3D"),
     "STL, 3MF oder STEP": ("STL, 3MF or STEP", "STL, 3MF ou STEP"),
     "(bis 100 MB)": ("(up to 100 MB)", "(jusqu’à 100 Mo)"),
@@ -609,16 +607,30 @@ T = {
                                                                  "L’adresse e-mail des mentions légales semble incorrecte."),
 
     # --- JavaScript (Upload-Prüfung, 3D-Ansicht, Impressum) ---
-    "✗ Die Datei ist größer als 100 MB.": ("✗ The file is larger than 100 MB.", "✗ Le fichier dépasse 100 Mo."),
+    "✗ Die Dateien sind zusammen größer als 100 MB.": ("✗ Together the files are larger than 100 MB.", "✗ Ensemble, les fichiers dépassent 100 Mo."),
     "{name} wird ausgemessen …": ("Measuring {name} …", "Mesure de {name} …"),
     "Maße: {d} mm": ("Dimensions: {d} mm", "Dimensions : {d} mm"),
     "✓ Maße: {d} mm – passt aufs Druckbett": ("✓ Dimensions: {d} mm – fits the print bed",
                                               "✓ Dimensions : {d} mm – tient sur le plateau"),
     "✗ Maße: {d} mm – zu groß für den Druckbereich ({bed} mm)": ("✗ Dimensions: {d} mm – too big for the build volume ({bed} mm)",
                                                                   "✗ Dimensions : {d} mm – trop grand pour le volume d’impression ({bed} mm)"),
-    " – als Werkstatt kannst du trotzdem anlegen.": (" – as the workshop you can still create it.",
-                                                     " – en tant qu’atelier, tu peux quand même la créer."),
-    ". Bitte verkleinern oder teilen.": (". Please scale it down or split it.", ". Réduis-le ou découpe-le."),
+    "Als Werkstatt kannst du trotzdem anlegen.": ("As the workshop you can still create it.",
+                                                  "En tant qu’atelier, tu peux quand même la créer."),
+    "Bitte verkleinern oder teilen.": ("Please scale it down or split it.", "Réduis-le ou découpe-le."),
+    "{n} Dateien": ("{n} files", "{n} fichiers"),
+    "3D-Dateien": ("3D files", "Fichiers 3D"),
+    "(Häkchen: zählt für den Preis)": ("(ticked: counts towards the price)", "(coché : compte dans le prix)"),
+    "Für den Preis zählen: {name}": ("Count towards the price: {name}", "Compter dans le prix : {name}"),
+    "Auswahl speichern": ("Save selection", "Enregistrer la sélection"),
+    "Datei löschen": ("Delete file", "Supprimer le fichier"),
+    "Welche Datei soll geöffnet werden?": ("Which file should be opened?", "Quel fichier ouvrir ?"),
+    "Weitere 3D-Dateien hinzufügen": ("Add more 3D files", "Ajouter des fichiers 3D"),
+    "Höchstens {n} Dateien pro Auftrag.": ("At most {n} files per request.", "{n} fichiers au maximum par demande."),
+    "Die letzte Datei eines Auftrags ohne Link kann nicht gelöscht werden.":
+        ("The last file of a request without a link cannot be deleted.",
+         "Le dernier fichier d’une demande sans lien ne peut pas être supprimé."),
+    "oder klicken zum Auswählen · auch mehrere, zusammen bis 100 MB":
+        ("or click to choose · several allowed, up to 100 MB in total", "ou clique pour choisir · plusieurs possibles, 100 Mo au total"),
     "Die Datei konnte nicht gelesen werden. Ist es eine echte STL-, 3MF- oder STEP-Datei?":
         ("The file couldn’t be read. Is it a real STL, 3MF or STEP file?",
          "Impossible de lire le fichier. Est-ce un vrai fichier STL, 3MF ou STEP ?"),
@@ -790,9 +802,9 @@ T = {
 
 # Texte, die static/*.js braucht; base.html legt sie für die gewählte Sprache als JSON in die Seite
 JS_KEYS = (
-    "✗ Die Datei ist größer als 100 MB.", "{name} wird ausgemessen …", "Maße: {d} mm",
+    "✗ Die Dateien sind zusammen größer als 100 MB.", "{name} wird ausgemessen …", "Maße: {d} mm",
     "✓ Maße: {d} mm – passt aufs Druckbett", "✗ Maße: {d} mm – zu groß für den Druckbereich ({bed} mm)",
-    " – als Werkstatt kannst du trotzdem anlegen.", ". Bitte verkleinern oder teilen.",
+    "Als Werkstatt kannst du trotzdem anlegen.", "Bitte verkleinern oder teilen.",
     "Die Datei konnte nicht gelesen werden. Ist es eine echte STL-, 3MF- oder STEP-Datei?", "Maße: {d} mm (B × T × H)",
     "✓ passt aufs Druckbett", "✗ größer als Druckbereich ({bed} mm)", "Modell konnte nicht angezeigt werden.",
     "E-Mail", "Angaben gemäß § 5 DDG", "Kontakt", "Telefon", "Verantwortlich für den Inhalt", "Anschrift wie oben",

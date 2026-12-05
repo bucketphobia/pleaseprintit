@@ -116,7 +116,36 @@ def db():
         # deal: Preis aushandeln – 'offer' = Angebot der Werkstatt, 'counter' = Gegenvorschlag des Freundes, 'agreed' = angenommen
         if col not in cols:
             con.execute(f"ALTER TABLE links ADD COLUMN {col} {typ}")
+    if not con.execute("SELECT 1 FROM sqlite_master WHERE name = 'parts'").fetchone():
+        # 3D-Dateien eines Auftrags. links.file/file_name/size/volume/dims fassen sie zusammen (siehe sync_parts).
+        con.execute("CREATE TABLE IF NOT EXISTS parts (id INTEGER PRIMARY KEY, link_id INTEGER NOT NULL, file TEXT NOT NULL, "
+                    "file_name TEXT, size INTEGER NOT NULL DEFAULT 0, volume REAL, dims TEXT, priced INTEGER NOT NULL DEFAULT 1)")
+        con.execute("INSERT INTO parts (link_id, file, file_name, size, volume, dims) "
+                    "SELECT id, file, file_name, size, volume, dims FROM links WHERE file IS NOT NULL "
+                    "AND id NOT IN (SELECT link_id FROM parts)")
     return con
+
+
+def parts_of(con, link_id):
+    return con.execute("SELECT * FROM parts WHERE link_id = ? ORDER BY id", (link_id,)).fetchall()
+
+
+def add_part(con, link_id, m):
+    cols = ("file", "file_name", "size", "volume", "dims")
+    con.execute(f"INSERT INTO parts (link_id, {', '.join(cols)}) VALUES (?, ?, ?, ?, ?, ?)",
+                (link_id, *[m.get(c) for c in cols]))
+
+
+def sync_parts(con, link_id):
+    """Zusammenfassung im Auftrag nachführen: erste Datei, Gesamtgröße, Volumen der angehakten Dateien.
+    Fehlt einer angehakten Datei das Volumen, gibt es keine Summe (lieber kein Preis als ein zu niedriger)."""
+    parts = parts_of(con, link_id)
+    first = parts[0] if parts else None
+    vols = [p["volume"] for p in parts if p["priced"]]
+    volume = sum(vols) if vols and all(vols) else (None if any(v is None for v in vols) else 0)
+    con.execute("UPDATE links SET file = ?, file_name = ?, size = ?, volume = ?, dims = ? WHERE id = ?",
+                (first and first["file"], first and first["file_name"], sum(p["size"] for p in parts), volume,
+                 first["dims"] if len(parts) == 1 else None, link_id))
 
 
 def now(con):
@@ -146,7 +175,8 @@ def insert(con, **fields):
     cur = con.execute(f"INSERT INTO links ({', '.join(fields)}) VALUES ({', '.join('?' * len(fields))})",
                       tuple(fields.values()))
     log_status(con, cur.lastrowid, "neu")
-    settle(con, cur.lastrowid)
+    if not fields.get("file"):   # mit Dateien bucht der Aufrufer ab, sobald die Teile eingetragen sind
+        settle(con, cur.lastrowid)
     if not g.admin:
         notify_workshop(con, get_entry(con, cur.lastrowid))
     return cur.lastrowid
@@ -295,7 +325,7 @@ def price_of(con, e):
     ponytail: nur nach Gewicht, nicht nach Druckzeit – lange, leichte Teile sind zu billig."""
     if e["price"] is not None:
         return e["price"]
-    if e["file"] and kind(e) == "step":   # STEP-Volumen misst der Browser des Freundes (manipulierbar): Preis legt die Werkstatt fest
+    if con.execute("SELECT 1 FROM parts WHERE link_id = ? AND priced AND file LIKE '%.step'", (e["id"],)).fetchone():   # STEP-Volumen misst der Browser des Freundes (manipulierbar): Preis legt die Werkstatt fest
         return None
     c = estimate(con, e)
     return round(c[1] * (1 + setting(con, "pay_markup", MARKUP) / 100), 2) if c and c[1] is not None else None
@@ -449,6 +479,7 @@ def parse_choice(con, value):
 
 
 MAX_QTY = 50
+MAX_PARTS = 20   # 3D-Dateien pro Auftrag
 
 
 def parse_qty(form):
@@ -503,7 +534,7 @@ MAX_VOLUME = 1_000_000   # cm³ = 1 m³; mehr kann kein Hobbydrucker
 PUBLIC = {"index", "login", "static", "invite", "legal", "robots", "forgot", "reset", "set_lang", "slicer_file"}
 PAGES = {"entry", "new", "profile", "users", "settings", "stats_page"}   # ohne Anmeldung → Login, danach zurück
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-ADMIN_ONLY = {"save_previews", "save_currency", "save_look", "set_status", "attach_model", "users", "create_invite", "toggle_user", "settings", "save_bed",
+ADMIN_ONLY = {"save_previews", "save_currency", "save_look", "set_status", "attach_model", "price_parts", "delete_part", "users", "create_invite", "toggle_user", "settings", "save_bed",
               "add_filament", "delete_filament", "add_color", "delete_color", "save_filament_price",
               "save_legal", "create_reset", "archive", "stats_page", "save_tip", "save_slicers", "save_notify", "save_ntfy", "test_ntfy",
               "save_bambuddy", "import_bambuddy", "save_spoolman", "import_spoolman", "download_backup", "restore_backup", "save_note", "save_photo", "set_price", "set_paid", "toggle_prepay", "add_credit", "save_pay"}
@@ -906,9 +937,11 @@ def new():
 
 @app.post("/orders")
 def create_order():
-    """Ein Auftrag mit entweder Link oder 3D-Datei, dazu Filament/Farbe."""
-    f = request.files.get("model")
-    has_file = bool(f and f.filename)
+    """Ein Auftrag mit entweder Link oder 3D-Dateien, dazu Filament/Farbe."""
+    files = [f for f in request.files.getlist("model") if f.filename]
+    has_file = bool(files)
+    if len(files) > MAX_PARTS:
+        return new_page(_("Höchstens {n} Dateien pro Auftrag.", n=MAX_PARTS), 400)
     url = request.form.get("url", "").strip()[:2000]
     title = request.form.get("title", "").strip()[:200]
     if has_file == bool(url):
@@ -922,15 +955,21 @@ def create_order():
             return new_page(_("Bitte Filament und Farbe auswählen."), 400)
         filament, color, color_hex = choice or (None, None, None)
         # ponytail: Maße misst der Browser des Freundes (umgehbar); Server-Messung für 3MF wäre deutlich aufwendiger
-        dims = parse_dims(request.form)
-        if dims and not g.admin and not fits(dims, bed(con)):
-            return new_page(_("Das Modell ({dims} mm) passt nicht in den Druckbereich ({bed} mm).",
-                              dims=dec(fmt_dims(dims)), bed=dec(fmt_dims(bed(con)))), 400)
+        # eine Maßangabe je Datei, in derselben Reihenfolge
+        axes = [request.form.getlist(k) for k in ("dims_x", "dims_y", "dims_z")]
+        sizes = [parse_dims({"dims_x": x, "dims_y": y, "dims_z": z}) for x, y, z in zip(*axes)]
+        for dims in sizes:
+            if dims and not g.admin and not fits(dims, bed(con)):
+                return new_page(_("Das Modell ({dims} mm) passt nicht in den Druckbereich ({bed} mm).",
+                                  dims=dec(fmt_dims(dims)), bed=dec(fmt_dims(bed(con)))), 400)
         if err := limit_error(con):
             return new_page(err, 400)
     extra = {"filament": filament, "color": color, "color_hex": color_hex,
-             "dims": fmt_dims(dims) if dims else None, "qty": parse_qty(request.form)}
-    return save_file_order(f, title, extra) if has_file else save_link_order(url, title, extra, request.files.get("image"))
+             "qty": parse_qty(request.form)}
+    if has_file:
+        return save_file_order(files, [fmt_dims(d) if d else None for d in sizes], title, extra)
+    extra["dims"] = fmt_dims(sizes[0]) if sizes and sizes[0] else None
+    return save_link_order(url, title, extra, request.files.get("image"))
 
 
 def save_link_order(url, title, extra, upload=None):
@@ -967,21 +1006,49 @@ def store_model(f):
             "size": os.path.getsize(name), "volume": volume_cm3(name, k)}
 
 
+def store_models(files):
+    """Alle oder keine: → Liste wie store_model, oder None, wenn eine Datei ungültig ist."""
+    done = []
+    for f in files:
+        m = store_model(f)
+        if not m:
+            drop_files(done)
+            return None
+        done.append(m)
+    return done
+
+
+def drop_files(models):
+    for m in models:
+        os.remove(os.path.join(MODELS, m["file"]))
+
+
 def add_thumbnail(con, link_id, m):
     if m["file"].endswith(".3mf") and (thumb := embedded_thumbnail(os.path.join(MODELS, m["file"]), MAX_IMAGE)):
         save_image(con, link_id, thumb, "png")
 
 
-def save_file_order(f, title, extra):
-    m = store_model(f)
+def save_file_order(files, sizes, title, extra):
+    models = store_models(files)
     with WRITE, db() as con:
-        err = limit_error(con, m["size"]) if m else _("Nur echte STL-, 3MF- oder STEP-Dateien bis 100 MB.")
+        err = (limit_error(con, sum(m["size"] for m in models)) if models
+               else _("Nur echte STL-, 3MF- oder STEP-Dateien bis 100 MB."))
         if err:
-            if m:
-                os.remove(os.path.join(MODELS, m["file"]))
+            drop_files(models or [])
             return new_page(err, 400)
-        link_id = insert(con, title=title or os.path.splitext(m["file_name"])[0], url="", **m, **extra)
-        add_thumbnail(con, link_id, m)
+        for i, m in enumerate(models):
+            m["dims"] = sizes[i] if i < len(sizes) else None
+        # Spalten schon vor dem Abbuchen in insert() vollständig setzen
+        vols = [m["volume"] for m in models]
+        link_id = insert(con, title=title or os.path.splitext(models[0]["file_name"])[0], url="",
+                         file=models[0]["file"], file_name=models[0]["file_name"], size=sum(m["size"] for m in models),
+                         volume=sum(vols) if all(vols) else None, dims=models[0]["dims"] if len(models) == 1 else None,
+                         **extra)
+        for m in models:
+            add_part(con, link_id, m)
+        sync_parts(con, link_id)
+        settle(con, link_id)
+        add_thumbnail(con, link_id, models[0])
     return redirect(url_for("entry", link_id=link_id))
 
 
@@ -1015,15 +1082,21 @@ def friendly_error(err):
 def entry(link_id):
     with db() as con:
         e = get_entry(con, link_id)
-        if e["file"] and e["volume"] is None:   # ältere Aufträge: Volumen einmalig nachrechnen (0 = nicht lesbar)
-            v = volume_cm3(os.path.join(MODELS, e["file"]), kind(e)) or 0
-            con.execute("UPDATE links SET volume = ? WHERE id = ?", (v, link_id))
-            e = get_entry(con, link_id)
+        parts = parts_of(con, link_id)
+        # ältere Aufträge: Volumen einmalig nachrechnen (0 = nicht lesbar); STEP misst der Browser
+        if todo := [p for p in parts if p["volume"] is None and kind(p) != "step"]:
+            for p in todo:
+                con.execute("UPDATE parts SET volume = ? WHERE id = ?",
+                            (volume_cm3(os.path.join(MODELS, p["file"]), kind(p)) or 0, p["id"]))
+            sync_parts(con, link_id)
+            e, parts = get_entry(con, link_id), parts_of(con, link_id)
+        part = pick_part(parts)
         owner = con.execute("SELECT name FROM users WHERE id = ?", (e["user_id"],)).fetchone()
         return render_template("detail.html", e=e, place=queue_place(con, e), can_repeat=owns(e) and e["status"] in PRINTED, owner=owner["name"] if owner else _("ich"), bed=bed(con),
                                cost=estimate(con, e), flow=flow(con, e), options=filament_options(con), pay=pay_info(con, e),
                                can_resubmit=can_resubmit(e), tip=text_setting(con, "tip_url"),
-                               slicers=slicer_links(con, e) if g.admin else [],
+                               slicers=slicer_links(con, e, parts) if g.admin else [],
+                               parts=parts, part=part,
                                comments=con.execute("SELECT c.*, u.name FROM comments c LEFT JOIN users u "
                                                     "ON u.id = c.user_id WHERE c.link_id = ? ORDER BY c.id",
                                                     (link_id,)).fetchall())
@@ -1059,6 +1132,8 @@ def resubmit(link_id):
         new_id = insert(con, title=old["title"], url=old["url"], site=old["site"], file=old["file"],
                         file_name=old["file_name"], size=old["size"], dims=old["dims"], volume=old["volume"],
                         qty=parse_qty(request.form), filament=filament, color=color, color_hex=color_hex)
+        con.execute("UPDATE parts SET link_id = ? WHERE link_id = ?", (new_id, link_id))
+        settle(con, new_id)
         image = None
         if old["image"]:
             image = f"{new_id}.{old['image'].rsplit('.', 1)[1]}"
@@ -1078,14 +1153,22 @@ def repeat(link_id):
             abort(400)
         if err := limit_error(con, old["size"] if old["file"] else 0):
             abort(400, err)
-        file = None
-        if old["file"]:
-            file = secrets.token_hex(16) + "." + old["file"].rsplit(".", 1)[1]
-            shutil.copyfile(os.path.join(MODELS, old["file"]), os.path.join(MODELS, file))
+        parts = [dict(p) for p in parts_of(con, link_id)]
+        for p in parts:
+            name = secrets.token_hex(16) + "." + kind(p)
+            shutil.copyfile(os.path.join(MODELS, p["file"]), os.path.join(MODELS, name))
+            p["file"] = name
+        file = parts[0]["file"] if parts else None
         new_id = insert(con, title=old["title"], url=old["url"], site=old["site"], file=file,
                         file_name=old["file_name"], size=old["size"] if file else 0, dims=old["dims"],
                         volume=old["volume"], qty=parse_qty(request.form), filament=old["filament"],
                         color=old["color"], color_hex=old["color_hex"])
+        for p in parts:
+            add_part(con, new_id, p)
+            con.execute("UPDATE parts SET priced = ? WHERE id = last_insert_rowid()", (p["priced"],))
+        if parts:
+            sync_parts(con, new_id)
+            settle(con, new_id)
         if old["image"]:
             with open(os.path.join(IMAGES, old["image"]), "rb") as f:
                 save_image(con, new_id, f.read(), old["image"].rsplit(".", 1)[1])
@@ -1302,20 +1385,52 @@ def test_ntfy():
 
 @app.post("/entry/<int:link_id>/model")
 def attach_model(link_id):
-    """Werkstatt hinterlegt (oder ersetzt) die 3D-Datei zu einem Auftrag, z. B. zu einem Link."""
-    f = request.files.get("model")
+    """Werkstatt hinterlegt weitere 3D-Dateien zu einem Auftrag, z. B. zu einem Link."""
+    files = [f for f in request.files.getlist("model") if f.filename]
     with db() as con:
         old = get_entry(con, link_id)
-        m = store_model(f) if f and f.filename else None
-        if not m:
+        if len(files) + len(parts_of(con, link_id)) > MAX_PARTS:
+            abort(400, _("Höchstens {n} Dateien pro Auftrag.", n=MAX_PARTS))
+        models = store_models(files) if files else None
+        if not models:
             abort(400, _("Nur echte STL-, 3MF- oder STEP-Dateien bis 100 MB."))
-        con.execute("UPDATE links SET file = ?, file_name = ?, size = ?, volume = ? WHERE id = ?",
-                    (m["file"], m["file_name"], m["size"], m["volume"], link_id))
-        if old["file"]:
-            os.remove(os.path.join(MODELS, old["file"]))
+        for m in models:
+            add_part(con, link_id, m)
+        sync_parts(con, link_id)
         if not old["image"]:
-            add_thumbnail(con, link_id, m)
+            add_thumbnail(con, link_id, models[0])
+        # Bei mehreren Dateien erst abbuchen, wenn die Werkstatt die Auswahl gespeichert hat (Preis wird festgehalten)
+        if len(parts_of(con, link_id)) == 1:
+            settle(con, link_id)
+    return redirect(url_for("entry", link_id=link_id))
+
+
+@app.post("/entry/<int:link_id>/parts")
+def price_parts(link_id):
+    """Häkchen: welche Dateien zählen für den Preis."""
+    chosen = set(request.form.getlist("priced"))
+    with db() as con:
+        get_entry(con, link_id)
+        for p in parts_of(con, link_id):
+            con.execute("UPDATE parts SET priced = ? WHERE id = ?", (str(p["id"]) in chosen, p["id"]))
+        sync_parts(con, link_id)
         settle(con, link_id)
+    return redirect(url_for("entry", link_id=link_id))
+
+
+@app.post("/entry/<int:link_id>/parts/<int:part_id>/delete")
+def delete_part(link_id, part_id):
+    with db() as con:
+        e = get_entry(con, link_id)
+        parts = parts_of(con, link_id)
+        p = next((p for p in parts if p["id"] == part_id), None)
+        if not p:
+            abort(404)
+        if len(parts) == 1 and not e["url"]:
+            abort(400, _("Die letzte Datei eines Auftrags ohne Link kann nicht gelöscht werden."))
+        con.execute("DELETE FROM parts WHERE id = ?", (part_id,))
+        sync_parts(con, link_id)
+        drop_files([p])
     return redirect(url_for("entry", link_id=link_id))
 
 
@@ -1328,18 +1443,28 @@ def measure(link_id):
     except ValueError:
         abort(400)
     with db() as con:
-        e = get_entry(con, link_id)
-        if kind(e) != "step" or e["volume"]:
+        get_entry(con, link_id)
+        p = pick_part(parts_of(con, link_id))
+        if not p or kind(p) != "step" or p["volume"]:
             abort(409)   # nur STEP, nur einmal
         b = bed(con)
         top = MAX_VOLUME if g.admin or not all(b) else min(MAX_VOLUME, b[0] * b[1] * b[2] / 1000)
         if not 0 < v <= top:
             abort(400)
         d = parse_dims(request.form)
-        con.execute("UPDATE links SET volume = ?, dims = ? WHERE id = ?",
-                    (v, e["dims"] or (fmt_dims(d) if d else None), link_id))
+        con.execute("UPDATE parts SET volume = ?, dims = ? WHERE id = ?",
+                    (v, p["dims"] or (fmt_dims(d) if d else None), p["id"]))
+        sync_parts(con, link_id)
         settle(con, link_id)
     return "", 204
+
+
+def pick_part(parts):
+    """Datei laut ?part=ID, sonst die erste; fremde oder unbekannte IDs → 404."""
+    want = request.args.get("part")
+    if want is None:
+        return parts[0] if parts else None
+    return next((p for p in parts if str(p["id"]) == want), None) or abort(404)
 
 
 @app.get("/models/<int:link_id>/file")
@@ -1348,11 +1473,12 @@ def model_file(link_id):
     if download and not g.admin:
         abort(403)
     with db() as con:
-        e = get_entry(con, link_id)
-    if not e["file"]:
+        get_entry(con, link_id)
+        p = pick_part(parts_of(con, link_id))
+    if not p:
         abort(404)
-    return send_from_directory(MODELS, e["file"], mimetype="application/octet-stream",
-                               as_attachment=download, download_name=e["file_name"])
+    return send_from_directory(MODELS, p["file"], mimetype="application/octet-stream",
+                               as_attachment=download, download_name=p["file_name"])
 
 
 # --- „In Slicer öffnen“: Der Slicer holt die Datei selbst, ohne Anmeldung, über einen signierten Link ---
@@ -1362,30 +1488,32 @@ SLICERS = {"orca": ("OrcaSlicer", "orcaslicer://open?file="),
            "bambu": ("Bambu Studio", "bambustudio://open?file="),
            "creality": ("Creality Print", "crealityprintlink://open?file=")}
 SLICER_MAX_AGE = 3600   # Sekunden, so lange gilt ein Link ab Aufruf der Auftragsseite
-slicer_signer = URLSafeTimedSerializer(app.secret_key, salt="slicer")
+slicer_signer = URLSafeTimedSerializer(app.secret_key, salt="slicer-part")   # Inhalt: ID der Datei
 
 
 def chosen_slicers(con):
     return [k for k in text_setting(con, "slicers").split(",") if k in SLICERS]
 
 
-def slicer_links(con, e):
-    """[(Name, Link)] für die in den Einstellungen gewählten Slicer; nur mit 3D-Datei."""
-    if not e["file"]:
-        return []
-    url = public("slicer_file", token=slicer_signer.dumps(e["id"]), name=f"auftrag-{e['id']}.{kind(e)}")
-    return [(SLICERS[k][0], SLICERS[k][1] + quote(url, safe="")) for k in chosen_slicers(con)]
+def slicer_links(con, e, parts):
+    """[(Name, [(Dateiname, Link), …])] für die gewählten Slicer; nur mit 3D-Datei."""
+    def link(scheme, p):
+        nr = f"{e['id']}" if len(parts) == 1 else f"{e['id']}-{p['id']}"
+        url = public("slicer_file", token=slicer_signer.dumps(p["id"]), name=f"auftrag-{nr}.{kind(p)}")
+        return scheme + quote(url, safe="")
+    return [(SLICERS[k][0], [(p["file_name"], link(SLICERS[k][1], p)) for p in parts])
+            for k in chosen_slicers(con)] if parts else []
 
 
 @app.get("/slicer/<token>/<name>")
 def slicer_file(token, name):
     """Öffentlich, aber nur mit gültigem, höchstens eine Stunde altem Link; liefert genau eine Datei."""
     try:
-        link_id = slicer_signer.loads(token, max_age=SLICER_MAX_AGE)
+        part_id = slicer_signer.loads(token, max_age=SLICER_MAX_AGE)
     except BadSignature:   # auch abgelaufen
         abort(403)
     with db() as con:
-        e = con.execute("SELECT file FROM links WHERE id = ?", (link_id,)).fetchone()
+        e = con.execute("SELECT file FROM parts WHERE id = ?", (part_id,)).fetchone()
     if not e or not e["file"]:
         abort(404)
     return send_from_directory(MODELS, e["file"], mimetype="application/octet-stream")
