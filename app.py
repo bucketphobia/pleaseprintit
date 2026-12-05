@@ -18,12 +18,14 @@ import urllib.request
 import zlib
 from collections import Counter
 from datetime import date, datetime
+from decimal import Decimal
+from statistics import median
 from urllib.parse import quote, urlparse
 
 from cryptography.fernet import Fernet, InvalidToken
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from PIL import Image
-from flask import Flask, abort, g, redirect, render_template, request, send_file, send_from_directory, session, url_for
+from flask import Flask, abort, g, has_request_context, redirect, render_template, request, send_file, send_from_directory, session, url_for
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -79,14 +81,23 @@ def db():
         CREATE TABLE IF NOT EXISTS filaments (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE);
         CREATE TABLE IF NOT EXISTS colors (id INTEGER PRIMARY KEY, name TEXT NOT NULL, hex TEXT NOT NULL,
             filament_id INTEGER NOT NULL REFERENCES filaments(id) ON DELETE CASCADE);
+        CREATE TABLE IF NOT EXISTS bambuddy_exclusions (filament TEXT NOT NULL, color TEXT NOT NULL,
+            PRIMARY KEY (filament, color));
         CREATE TABLE IF NOT EXISTS comments (id INTEGER PRIMARY KEY, link_id INTEGER NOT NULL,
             user_id INTEGER, text TEXT NOT NULL, at TEXT NOT NULL);   -- user_id NULL = Werkstatt
         CREATE TABLE IF NOT EXISTS ledger (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, amount REAL NOT NULL,
             link_id INTEGER, note TEXT, at TEXT NOT NULL);   -- Guthaben-Konto: Summe der Beträge = Kontostand
     """)
     con.execute("PRAGMA foreign_keys = ON")
-    if "empty" not in {r["name"] for r in con.execute("PRAGMA table_info(colors)")}:
+    ccols = {r["name"] for r in con.execute("PRAGMA table_info(colors)")}
+    if "empty" not in ccols:
         con.execute("ALTER TABLE colors ADD COLUMN empty INTEGER NOT NULL DEFAULT 0")   # 1 = laut Spoolman aufgebraucht
+    if "spoolman_has_stock" not in ccols:
+        con.execute("ALTER TABLE colors ADD COLUMN spoolman_has_stock INTEGER NOT NULL DEFAULT 0")
+    if "bambuddy_owned" not in ccols:
+        con.execute("ALTER TABLE colors ADD COLUMN bambuddy_owned INTEGER NOT NULL DEFAULT 0")
+    if "bambuddy_stock" not in ccols:
+        con.execute("ALTER TABLE colors ADD COLUMN bambuddy_stock TEXT")
     if "email" not in {r["name"] for r in con.execute("PRAGMA table_info(users)")}:
         con.execute("ALTER TABLE users ADD COLUMN email TEXT")   # freiwillig, für Status-Mails
     if "lang" not in {r["name"] for r in con.execute("PRAGMA table_info(users)")}:
@@ -99,6 +110,10 @@ def db():
     for col in ("density", "price_kg"):   # g/cm³ und €/kg für die Kostenschätzung
         if col not in fcols:
             con.execute(f"ALTER TABLE filaments ADD COLUMN {col} REAL")
+    if "bambuddy_price" not in fcols:
+        con.execute("ALTER TABLE filaments ADD COLUMN bambuddy_price INTEGER NOT NULL DEFAULT 0")
+    if "bambuddy_price_currency" not in fcols:
+        con.execute("ALTER TABLE filaments ADD COLUMN bambuddy_price_currency TEXT")
     cols = {r["name"] for r in con.execute("PRAGMA table_info(links)")}
     # Jede Zeile in links ist ein Auftrag; id = Auftragsnummer. url = '' bei Dateien.
     # user_id NULL = vom Administrator selbst angelegt.
@@ -286,15 +301,21 @@ FILAMENT_TYPES = {"PLA": 1.24, "PLA+": 1.24, "PLA Silk": 1.24, "PLA Matt": 1.24,
 FILL = 50   # Standard: Druckteil wiegt etwa die Hälfte eines Vollkörpers (Wände + Füllung)
 
 
+def filament_price(f, currency):
+    imported_currency = f["bambuddy_price_currency"]
+    return f["price_kg"] if not imported_currency or imported_currency == currency else None
+
+
 def estimate(con, e):
-    """(Gramm, Euro oder None) für alle Stück aus Volumen, Filament-Dichte, Materialanteil und Preis;
+    """(Gramm, Preis oder None) für alle Stück aus Volumen, Filament-Dichte, Materialanteil und Preis;
     None ohne Volumen. ponytail: grobe Schätzung ohne Slicer; Stützen und Druckzeit fehlen."""
     if not e["volume"]:
         return None
-    f = con.execute("SELECT density, price_kg FROM filaments WHERE name = ?", (e["filament"] or "",)).fetchone()
+    f = con.execute("SELECT density, price_kg, bambuddy_price_currency FROM filaments WHERE name = ?", (e["filament"] or "",)).fetchone()
     grams = (e["volume"] * ((f and f["density"]) or 1.24) * setting(con, "fill", FILL) / 100   # 1,24 = PLA
              * (e["qty"] or 1))
-    return grams, grams * f["price_kg"] / 1000 if f and f["price_kg"] else None
+    price = filament_price(f, cur_code(con)) if f else None
+    return grams, grams * price / 1000 if price else None
 
 
 def printed(con, user_id):
@@ -453,13 +474,15 @@ def bed(con):
 
 
 def filament_options(con):
-    """[(filament, [(wert, farbname, hex), …]), …] für das Auswahlfeld; Random immer zuerst."""
+    """[(filament, [(wert, farbname, hex, niedriger Bestand), …]), …]; Random immer zuerst."""
     out = []
     for f in con.execute("SELECT * FROM filaments ORDER BY name").fetchall():
-        colors = con.execute("SELECT * FROM colors WHERE filament_id = ? AND (empty = 0 OR ?) ORDER BY name",
+        colors = con.execute("SELECT * FROM colors WHERE filament_id = ? AND (empty = 0 OR ?) "
+                             "AND bambuddy_stock IS NOT 'shadowed' "
+                             "AND (bambuddy_stock IS NOT 'missing' OR spoolman_has_stock) ORDER BY name",
                              (f["id"], g.admin)).fetchall()
-        out.append((f, [(f"r:{f['id']}", RANDOM, None)] +
-                    [(f"c:{c['id']}", c["name"], c["hex"]) for c in colors]))
+        out.append((f, [(f"r:{f['id']}", RANDOM, None, False)] +
+                    [(f"c:{c['id']}", c["name"], c["hex"], c["bambuddy_stock"] == "low" and not c["empty"]) for c in colors]))
     return out
 
 
@@ -470,7 +493,8 @@ def parse_choice(con, value):
         return None
     if kind_ == "c":
         r = con.execute("SELECT f.name AS f, c.name AS c, c.hex FROM colors c JOIN filaments f ON f.id = c.filament_id "
-                        "WHERE c.id = ? AND (c.empty = 0 OR ?)", (int(ident), g.admin)).fetchone()
+                        "WHERE c.id = ? AND (c.empty = 0 OR ?) AND c.bambuddy_stock IS NOT 'shadowed' "
+                        "AND (c.bambuddy_stock IS NOT 'missing' OR c.spoolman_has_stock)", (int(ident), g.admin)).fetchone()
         return (r["f"], r["c"], r["hex"]) if r else None
     if kind_ == "r":
         r = con.execute("SELECT name FROM filaments WHERE id = ?", (int(ident),)).fetchone()
@@ -526,6 +550,7 @@ def limit_error(con, new_bytes=0):
     return None
 
 
+MAX_FILAMENT_PRICE = 1_000_000
 MAX_VOLUME = 1_000_000   # cm³ = 1 m³; mehr kann kein Hobbydrucker
 
 
@@ -537,7 +562,7 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 ADMIN_ONLY = {"save_previews", "save_currency", "save_look", "set_status", "attach_model", "price_parts", "delete_part", "users", "create_invite", "toggle_user", "settings", "save_bed",
               "add_filament", "delete_filament", "add_color", "delete_color", "save_filament_price",
               "save_legal", "create_reset", "archive", "stats_page", "save_tip", "save_slicers", "save_notify", "save_ntfy", "test_ntfy",
-              "save_bambuddy", "import_bambuddy", "save_spoolman", "import_spoolman", "download_backup", "restore_backup", "save_note", "save_photo", "set_price", "set_paid", "toggle_prepay", "add_credit", "save_pay"}
+              "save_bambuddy", "save_bambuddy_sync", "import_bambuddy", "save_spoolman", "import_spoolman", "download_backup", "restore_backup", "save_note", "save_photo", "set_price", "set_paid", "toggle_prepay", "add_credit", "save_pay"}
 # Ablehnungsgründe: kurz für die Werkstatt (wird gespeichert) → ausformuliert für den Freund (Seite + Mail)
 REASONS = {
     "Zu komplex": "Das Modell ist für meinen Drucker leider zu komplex – zum Beispiel wegen vieler Stützstrukturen "
@@ -620,11 +645,20 @@ def form_num(name, lo, hi, msg=None, digits=2):
 CURRENCIES = ("EUR", "USD", "GBP", "CHF", "CAD", "AUD", "SEK", "NOK", "DKK", "PLN", "CZK", "SAR")
 
 
-def cur_code():
+def workshop_currency(con):
+    c = text_setting(con, "currency")
+    return c if c in CURRENCIES else "EUR"
+
+
+def cur_code(con=None):
+    if con is not None and not has_request_context():
+        return workshop_currency(con)
     if "cur" not in g:
-        with db() as con:
-            c = text_setting(con, "currency")
-        g.cur = c if c in CURRENCIES else "EUR"
+        if con is not None:
+            g.cur = workshop_currency(con)
+        else:
+            with db() as lookup:
+                g.cur = workshop_currency(lookup)
     return g.cur
 
 
@@ -974,6 +1008,13 @@ def create_order():
     return save_link_order(url, title, extra, request.files.get("image"))
 
 
+def order_color_error(con, extra):
+    if extra["filament"] and parse_choice(con, request.form.get("choice")) != (
+            extra["filament"], extra["color"], extra["color_hex"]):
+        return _("Die gewählte Filamentfarbe ist nicht mehr verfügbar.")
+    return None
+
+
 def save_link_order(url, title, extra, upload=None):
     with db() as con:
         creds = preview_creds(con)
@@ -985,7 +1026,7 @@ def save_link_order(url, title, extra, upload=None):
     if data and image_ext(data) and len(data) <= MAX_IMAGE:
         p["image"] = (data, image_ext(data))
     with WRITE, db() as con:
-        if err := limit_error(con):   # erneut: während der Vorschau kann ein weiterer Auftrag dazugekommen sein
+        if err := order_color_error(con, extra) or limit_error(con):
             return new_page(err, 400)
         link_id = insert(con, title=title or p["title"] or domain(url), url=url, site=p["site"], **extra)
         if p["image"]:
@@ -1033,7 +1074,7 @@ def add_thumbnail(con, link_id, m):
 def save_file_order(files, sizes, title, extra):
     models = store_models(files)
     with WRITE, db() as con:
-        err = (limit_error(con, sum(m["size"] for m in models)) if models
+        err = ((order_color_error(con, extra) or limit_error(con, sum(m["size"] for m in models))) if models
                else _("Nur echte STL-, 3MF- oder STEP-Dateien bis 100 MB."))
         if err:
             drop_files(models or [])
@@ -1094,7 +1135,9 @@ def entry(link_id):
             e, parts = get_entry(con, link_id), parts_of(con, link_id)
         part = pick_part(parts)
         owner = con.execute("SELECT name FROM users WHERE id = ?", (e["user_id"],)).fetchone()
-        return render_template("detail.html", e=e, place=queue_place(con, e), can_repeat=owns(e) and e["status"] in PRINTED, owner=owner["name"] if owner else _("ich"), bed=bed(con),
+        return render_template("detail.html", e=e, place=queue_place(con, e),
+                               can_repeat=owns(e) and e["status"] in PRINTED and repeat_color_available(con, e),
+                               owner=owner["name"] if owner else _("ich"), bed=bed(con),
                                cost=estimate(con, e), flow=flow(con, e), options=filament_options(con), pay=pay_info(con, e),
                                can_resubmit=can_resubmit(e), tip=text_setting(con, "tip_url"),
                                slicers=slicer_links(con, e, parts) if g.admin else [],
@@ -1146,6 +1189,15 @@ def resubmit(link_id):
     return redirect(url_for("entry", link_id=new_id))
 
 
+def repeat_color_available(con, order):
+    match = con.execute(
+        "SELECT c.bambuddy_stock IS 'shadowed' OR (c.bambuddy_stock IS 'missing' AND NOT c.spoolman_has_stock) "
+        "FROM colors c JOIN filaments f ON f.id = c.filament_id "
+        "WHERE f.name = ? AND c.name = ? AND c.hex = ? ORDER BY 1 LIMIT 1",
+        (order["filament"], order["color"], order["color_hex"])).fetchone()
+    return match is None or not match[0]
+
+
 @app.post("/entry/<int:link_id>/repeat")
 def repeat(link_id):
     """Gedruckten Auftrag noch einmal bestellen: neuer Auftrag mit Kopie von Datei und Bild."""
@@ -1153,6 +1205,8 @@ def repeat(link_id):
         old = get_entry(con, link_id)
         if not (owns(old) and old["status"] in PRINTED):
             abort(400)
+        if not repeat_color_available(con, old):
+            abort(400, _("Die gewählte Filamentfarbe ist nicht mehr verfügbar."))
         if err := limit_error(con, old["size"] if old["file"] else 0):
             abort(400, err)
         parts = [dict(p) for p in parts_of(con, link_id)]
@@ -1869,6 +1923,10 @@ def settings_page(tab, **extra):
                                spoolman_url=text_setting(con, "spoolman_url"),
                                empty_colors={f"c:{r[0]}" for r in con.execute("SELECT id FROM colors WHERE empty")},
                                bambuddy_key=secret_state(con, "BAMBUDDY_KEY")[1],
+                               filament_price=filament_price, max_filament_price=MAX_FILAMENT_PRICE,
+                               bb_minutes=int(setting(con, "bambuddy_sync_minutes")),
+                               bb_price_rule=text_setting(con, "bambuddy_price_rule") or "highest",
+                               bb_sync_state=text_setting(con, "bambuddy_sync_state"),
                                template=i18n.PRIVACY_TEMPLATES.get(g.lang, DATENSCHUTZ_TEMPLATE), **extra)
 
 
@@ -2046,6 +2104,12 @@ def save_currency():
     if c not in CURRENCIES:
         abort(400)
     with db() as con:
+        previous = workshop_currency(con)
+        if c != previous:
+            # Ältere Importe wurden in der bisherigen Werkstatt-Währung angezeigt.
+            con.execute("UPDATE filaments SET bambuddy_price_currency = ? "
+                        "WHERE bambuddy_price = 1 AND bambuddy_price_currency IS NULL", (previous,))
+            put_setting(con, "bambuddy_last_attempt", 0)
         put_setting(con, "currency", c)
     return redirect(url_for("settings", tab="werkstatt"))
 
@@ -2061,7 +2125,9 @@ def save_look():
     return redirect(url_for("settings", tab="werkstatt"))
 
 
-# --- Bambuddy (optional): Spulenliste als Filamente und Farben übernehmen -----
+# --- Bambuddy (optional): Filamente, Farben und Kilopreise übernehmen --------
+
+BAMBUDDY_SYNC = threading.Lock()
 
 @app.post("/settings/bambuddy")
 def save_bambuddy():
@@ -2069,24 +2135,82 @@ def save_bambuddy():
     if url and (urlparse(url).scheme not in ("http", "https") or not urlparse(url).hostname):
         abort(400, _("Bitte einen Link mit http:// oder https:// eingeben."))
     with db() as con:
+        clear = request.form.get("clear_key")
+        key = request.form.get("bambuddy_key", "").strip()[:300]
+        if url != text_setting(con, "bambuddy_url") or clear or key:
+            put_setting(con, "bambuddy_last_attempt", 0)
+            put_setting(con, "bambuddy_sync_state", "")
         put_setting(con, "bambuddy_url", url)
-        if request.form.get("clear_key"):
-            put_secret(con, "BAMBUDDY_KEY", "")
-        elif key := request.form.get("bambuddy_key", "").strip()[:300]:
-            put_secret(con, "BAMBUDDY_KEY", key)
+        if clear or key:
+            put_secret(con, "BAMBUDDY_KEY", "" if clear else key)
     return redirect(url_for("settings", tab="verbindungen") + "#bambuddy")
 
 
+@app.post("/settings/bambuddy/sync-settings")
+def save_bambuddy_sync():
+    rule = request.form.get("price_rule")
+    minutes = request.form.get("minutes", "")
+    if rule not in ("highest", "median") or not re.fullmatch(r"[0-9]{1,5}", minutes) or int(minutes) > 10080:
+        abort(400)
+    with db() as con:
+        put_setting(con, "bambuddy_sync_minutes", int(minutes))
+        put_setting(con, "bambuddy_price_rule", rule)
+    return redirect(url_for("settings", tab="filamente") + "#bambuddy-sync")
+
+
+def read_json(req, limit):
+    try:
+        with ntfy._open(req, timeout=10) as r:
+            body = r.read(limit + 1)
+    except http.client.HTTPException as e:
+        raise OSError(str(e)) from e
+    if len(body) > limit:
+        raise ValueError("JSON response exceeds the size limit")
+    return json.loads(body)
+
+
+def fetch_bambuddy(url, key, path, limit):
+    # Die Werkstatt legt die Adresse fest, oft im Heimnetz. Keine Weiterleitungen mit dem API-Schlüssel.
+    req = urllib.request.Request(url + path, headers={"X-API-Key": key, "User-Agent": "PleasePrintit"})
+    return read_json(req, limit)
+
+
 def fetch_spools(url, key):
-    """Nicht archivierte Spulen. Ohne SSRF-Sperre und ohne Weiterleitungen, wie bei ntfy: Die Adresse setzt nur
-    die Werkstatt, und Bambuddy steht meist im Heimnetz."""
-    req = urllib.request.Request(url + "/api/v1/inventory/spools",
-                                 headers={"X-API-Key": key, "User-Agent": "PleasePrintit"})
-    with ntfy._open(req, timeout=10) as r:
-        data = json.loads(r.read(5_000_000))
-    if not isinstance(data, list):
-        raise ValueError("unexpected answer")
+    data = fetch_bambuddy(url, key, "/api/v1/inventory/spools", 5_000_000)
+    if not isinstance(data, list) or any(
+            not isinstance(sp, dict) or not isinstance(sp.get("material"), str) or not sp["material"].strip() or
+            any(sp.get(key) is not None and not isinstance(sp[key], str)
+                for key in ("subtype", "color_name", "rgba", "archived_at"))
+            for sp in data):
+        raise ValueError("unexpected spool list")
     return data
+
+
+def fetch_bambuddy_settings(url, key):
+    data = fetch_bambuddy(url, key, "/api/v1/settings/", 1_000_000)
+    currency = data.get("currency") if isinstance(data, dict) else None
+    if not isinstance(currency, str) or not re.fullmatch(r"[A-Za-z]{3}", currency):
+        raise ValueError("Bambuddy did not return a currency code")
+    threshold = data.get("low_stock_threshold", 20)
+    if type(threshold) not in (int, float) or not 0 < threshold < 100:
+        raise ValueError("Bambuddy returned an invalid low stock threshold")
+    return currency.upper(), threshold
+
+
+@functools.lru_cache(maxsize=24)
+def fetch_exchange_rate(source, target, _hour):
+    # Die stündliche Cache-Grenze spart Abrufe der täglichen Referenzkurse.
+    req = urllib.request.Request(f"https://api.frankfurter.dev/v2/rate/{source}/{target}")
+    try:
+        data = read_json(req, 4096)
+    except (OSError, ValueError) as e:
+        raise ValueError(f"Frankfurter: {e}") from e
+    if not isinstance(data, dict) or data.get("base") != source or data.get("quote") != target:
+        raise ValueError("Frankfurter returned an unexpected currency pair")
+    rate = data.get("rate")
+    if type(rate) not in (int, float) or not 0 < rate < 10**12:
+        raise ValueError("Frankfurter returned an invalid exchange rate")
+    return rate
 
 
 def spool_type(material, subtype):
@@ -2097,42 +2221,180 @@ def spool_type(material, subtype):
     return known.get(f"{m} {s}") or known.get(f"{m}-{s}") or known.get(m)
 
 
-def add_spools(con, spools):
-    """Nur ergänzen, nie ändern oder löschen. → (neue Farben, übersprungene Spulen als Text)."""
-    added, skipped = 0, set()
+def spool_stock(spool, threshold):
+    weight, used = spool.get("label_weight"), spool.get("weight_used")
+    if (type(weight) not in (int, float) or not 0 <= weight < float("inf") or
+            type(used) not in (int, float) or not 0 <= used < float("inf")):
+        return "unknown"  # Fehlende Gewichte reichen nicht, um eine Farbe auszublenden.
+    remaining = weight - used
+    if remaining <= 0:
+        return "missing"
+    override = spool.get("low_stock_threshold_pct")
+    if type(override) in (int, float) and 0 < override < 100:
+        threshold = override
+    if threshold is None:
+        return "unknown"
+    return "low" if (remaining / weight) * 100 < threshold else "available"
+
+
+def match_spool_colors(con, colors, excluded):
+    """Keine IDs freigeben: Alte Formulare dürfen nie auf eine andere Farbe zeigen."""
+    added, removed = 0, 0
+    local = con.execute(
+        "SELECT c.id, c.name, c.bambuddy_owned, c.bambuddy_stock, c.spoolman_has_stock, f.name AS filament "
+        "FROM colors c JOIN filaments f ON f.id = c.filament_id").fetchall()
+    existing = {(row["filament"], row["name"].casefold()) for row in local}
+    manual = {(row["filament"], row["name"].casefold()) for row in local if not row["bambuddy_owned"]}
+    for row in local:
+        key = (row["filament"], row["name"].casefold())
+        match = colors.get(key)
+        status = match[2] if match else None
+        if status == "unknown":
+            status = "low" if row["bambuddy_stock"] == "low" else "available"
+        if row["bambuddy_owned"]:
+            material = row["filament"].casefold()
+            if key in manual or (material, key[1]) in excluded or (material, "") in excluded:
+                status = "shadowed"
+            elif status is None:
+                status = "missing"
+        if status != row["bambuddy_stock"]:
+            con.execute("UPDATE colors SET bambuddy_stock = ? WHERE id = ?", (status, row["id"]))
+            removed += status == "missing" and not row["spoolman_has_stock"]
+    for key, (name, rgb, status) in colors.items():
+        if key in existing or not rgb:
+            continue
+        kind_, _ = key
+        con.execute("INSERT OR IGNORE INTO filaments (name, density) VALUES (?, ?)", (kind_, FILAMENT_TYPES[kind_]))
+        fid = con.execute("SELECT id FROM filaments WHERE name = ?", (kind_,)).fetchone()[0]
+        con.execute("INSERT INTO colors (filament_id, name, hex, bambuddy_owned, bambuddy_stock) VALUES (?, ?, ?, 1, ?)",
+                    (fid, name, rgb, "available" if status == "unknown" else status))
+        added += 1
+    return added, removed
+
+
+def add_spools(con, spools, currency, exchange_rate, threshold):
+    """Farben und Kilopreise anhand des vollständigen Bambuddy-Bestands abgleichen."""
+    updated, skipped = 0, set()
+    colors, prices = {}, {}
+    excluded = {tuple(row) for row in con.execute("SELECT filament, color FROM bambuddy_exclusions")}
     for sp in spools:
         if not isinstance(sp, dict) or sp.get("archived_at"):
             continue
         kind_ = spool_type(sp.get("material"), sp.get("subtype"))
+        if kind_ and (kind_.casefold(), "") in excluded:
+            continue
+        price = sp.get("cost_per_kg")
+        if currency and kind_ and type(price) in (int, float) and 0 < price <= MAX_FILAMENT_PRICE:
+            prices.setdefault(kind_, []).append(Decimal(str(price)))
         rgb = "#" + str(sp.get("rgba") or "").lstrip("#")[:6].lower()
+        rgb = rgb if HEX_RE.match(rgb) else None
         name = str(sp.get("color_name") or "").strip()[:40] or rgb
-        if not kind_ or not HEX_RE.match(rgb) or name.lower() == RANDOM.lower():
+        if not kind_ or not rgb or name.casefold() == RANDOM.casefold():
             skipped.add(" ".join(str(sp[k]) for k in ("material", "subtype", "color_name") if sp.get(k))[:80] or "?")
+        if not kind_ or not name or name.casefold() == RANDOM.casefold():
+            continue
+        if (kind_.casefold(), name.casefold()) in excluded:
+            continue
+        status = spool_stock(sp, threshold)
+        if status == "missing":
+            continue
+        key = (kind_, name.casefold())
+        previous = colors.get(key)
+        if previous:
+            old_name, old_rgb, old_status = previous
+            if old_status == "available":
+                status = "available"
+            elif old_status == "unknown" and status == "low":
+                status = "unknown"
+            colors[key] = (old_name, old_rgb or rgb, status)
+        else:
+            colors[key] = (name, rgb, status)
+    added, removed = match_spool_colors(con, colors, excluded)
+    aggregate = median if text_setting(con, "bambuddy_price_rule") == "median" else max
+    multiplier = Decimal(str(exchange_rate)) if exchange_rate is not None else Decimal(1)
+    for kind_, rates in prices.items():
+        price = float(round(aggregate(rates) * multiplier, 2))
+        if not 0 < price <= MAX_FILAMENT_PRICE:
+            if exchange_rate is not None:
+                raise ValueError(f"Converted price for {kind_} is outside the supported range ({currency}/kg)")
             continue
         con.execute("INSERT OR IGNORE INTO filaments (name, density) VALUES (?, ?)", (kind_, FILAMENT_TYPES[kind_]))
-        fid = con.execute("SELECT id FROM filaments WHERE name = ?", (kind_,)).fetchone()[0]
-        have = {r[0].casefold() for r in con.execute("SELECT name FROM colors WHERE filament_id = ?", (fid,))}
-        if name.casefold() not in have:
-            con.execute("INSERT INTO colors (filament_id, name, hex) VALUES (?, ?, ?)", (fid, name, rgb))
-            added += 1
-    return added, sorted(skipped)
+        updated += con.execute(
+            "UPDATE filaments SET price_kg = ?, bambuddy_price = 1, bambuddy_price_currency = ? "
+            "WHERE name = ? AND (price_kg IS NULL OR bambuddy_price = 1) "
+            "AND (price_kg IS NOT ? OR bambuddy_price_currency IS NOT ?)",
+            (price, currency, kind_, price, currency)).rowcount
+    return added, updated, removed, sorted(skipped)
+
+
+def bambuddy_connection(con):
+    return (text_setting(con, "bambuddy_url"), secret_state(con, "BAMBUDDY_KEY")[0],
+            workshop_currency(con), text_setting(con, "session_epoch"))
+
+
+def sync_bambuddy(scheduled=False):
+    if not BAMBUDDY_SYNC.acquire(blocking=False):
+        return None
+    try:
+        with WRITE, db() as con:
+            url = text_setting(con, "bambuddy_url")
+            minutes = setting(con, "bambuddy_sync_minutes")
+            attempted = time.time()
+            if not url:
+                return None
+            if scheduled and (not minutes or attempted < setting(con, "bambuddy_last_attempt") + minutes * 60):
+                return None
+            connection = bambuddy_connection(con)
+            url, key, currency, _epoch = connection
+            put_setting(con, "bambuddy_last_attempt", attempted)
+        try:
+            spools = fetch_spools(url, key)
+            rate = None
+            try:
+                source, threshold = fetch_bambuddy_settings(url, key)
+            except (OSError, ValueError) as e:
+                app.logger.warning("Bambuddy-Einstellungen nicht verfügbar: %s", e)
+                source, threshold = None, None
+            if source and source != currency:
+                rate = fetch_exchange_rate(source, currency, int(attempted // 3600))
+            with WRITE, db() as con:
+                if bambuddy_connection(con) != connection or (scheduled and not setting(con, "bambuddy_sync_minutes")):
+                    return None
+                result = add_spools(con, spools, currency if source else None, rate, threshold)
+                put_setting(con, "bambuddy_sync_state", "ok" if source else "partial")
+                return result
+        except (OSError, ValueError):
+            with WRITE, db() as con:
+                if bambuddy_connection(con) == connection:
+                    put_setting(con, "bambuddy_sync_state", "failed")
+            raise
+    finally:
+        BAMBUDDY_SYNC.release()
+
+
+def run_bambuddy_sync():
+    while True:
+        try:
+            sync_bambuddy(scheduled=True)
+        except Exception:
+            app.logger.exception("Automatischer Bambuddy-Abruf fehlgeschlagen")
+        time.sleep(5)
 
 
 @app.post("/settings/bambuddy/import")
 def import_bambuddy():
     with db() as con:
-        url = text_setting(con, "bambuddy_url")
-        key = secret_state(con, "BAMBUDDY_KEY")[0]
-    if not url:
-        abort(400)
+        if not text_setting(con, "bambuddy_url"):
+            abort(400)
     try:
-        spools = fetch_spools(url, key)
+        result = sync_bambuddy()
     except (OSError, ValueError) as e:
         app.logger.warning("Bambuddy-Abruf fehlgeschlagen: %s", e)
         return settings_page("filamente", bb_err=str(e)), 502
-    with WRITE, db() as con:
-        added, skipped = add_spools(con, spools)
-    return settings_page("filamente", bb_added=added, bb_skipped=skipped)
+    if result is None:
+        return settings_page("filamente", bb_busy=True), 409
+    added, updated, removed, skipped = result
+    return settings_page("filamente", bb_added=added, bb_updated=updated, bb_removed=removed, bb_skipped=skipped)
 
 
 # --- Spoolman (optional): Sorten, Farben, Bestand und Preise übernehmen ------
@@ -2146,7 +2408,7 @@ def save_spoolman():
     with db() as con:
         put_setting(con, "spoolman_url", url)
         if not url:   # ohne Spoolman bleibt nichts ausgeblendet
-            con.execute("UPDATE colors SET empty = 0")
+            con.execute("UPDATE colors SET empty = 0, spoolman_has_stock = 0")
     return redirect(url_for("settings", tab="verbindungen") + "#spoolman")
 
 
@@ -2175,7 +2437,7 @@ def number(v):
 
 def add_spoolman(con, spools, with_prices):
     """→ (neue Farben, geänderte Preise, leere Farben, übersprungene Spulen als Text)."""
-    colors, prices, skipped = {}, {}, set()
+    colors, prices, skipped, in_stock = {}, {}, set(), set()
     for sp in spools:
         f = sp.get("filament") if isinstance(sp, dict) else None
         if not isinstance(f, dict):
@@ -2190,8 +2452,11 @@ def add_spoolman(con, spools, with_prices):
             if not used_up:
                 skipped.add(" ".join(str(f[k]) for k in ("material", "name") if f.get(k))[:80] or "?")
             continue
-        old = colors.get((kind_, name.casefold()), (name, None, True))
-        colors[kind_, name.casefold()] = (old[0], old[1] or rgb, old[2] and used_up)
+        key = (kind_, name.casefold())
+        old = colors.get(key, (name, None, True))
+        colors[key] = (old[0], old[1] or rgb, old[2] and used_up)
+        if left and not used_up:
+            in_stock.add(key)
         price = number(sp.get("price"))
         price = number(f.get("price")) if price is None else price
         weight = number(sp.get("initial_weight")) or number(f.get("weight"))
@@ -2212,15 +2477,19 @@ def add_spoolman(con, spools, with_prices):
     empties = 0
     for r in con.execute("SELECT c.id, c.name, f.name AS filament FROM colors c "
                          "JOIN filaments f ON f.id = c.filament_id").fetchall():
-        match = colors.get((r["filament"], r["name"].casefold()))
+        key = (r["filament"], r["name"].casefold())
+        match = colors.get(key)
         empty = bool(match and match[2])   # nicht in Spoolman → sichtbar
-        con.execute("UPDATE colors SET empty = ? WHERE id = ?", (empty, r["id"]))
+        con.execute("UPDATE colors SET empty = ?, spoolman_has_stock = ? WHERE id = ?",
+                    (empty, key in in_stock, r["id"]))
         empties += empty
     updated = 0
     for kind_, price in prices.items() if with_prices else ():
-        # Spoolman gewinnt nur, wenn es teurer ist oder hier noch kein Preis steht
-        updated += con.execute("UPDATE filaments SET price_kg = ? WHERE name = ? AND (price_kg IS NULL OR price_kg < ?)",
-                               (price, kind_, price)).rowcount
+        # Ein Bambuddy-Preis in einer früheren Währung ist kein gültiger Vergleichswert.
+        updated += con.execute("UPDATE filaments SET price_kg = ?, bambuddy_price = 0, bambuddy_price_currency = NULL "
+                               "WHERE name = ? AND (price_kg IS NULL OR price_kg < ? OR "
+                               "(bambuddy_price_currency IS NOT NULL AND bambuddy_price_currency != ?))",
+                               (price, kind_, price, workshop_currency(con))).rowcount
     return added, updated, empties, sorted(skipped)
 
 
@@ -2228,6 +2497,7 @@ def add_spoolman(con, spools, with_prices):
 def import_spoolman():
     with db() as con:
         url = text_setting(con, "spoolman_url")
+        epoch = text_setting(con, "session_epoch")
     if not url:
         abort(400)
     try:
@@ -2235,8 +2505,10 @@ def import_spoolman():
     except (OSError, ValueError, http.client.HTTPException) as e:
         app.logger.warning("Spoolman-Abruf fehlgeschlagen: %s", e)
         return settings_page("filamente", sm_err=str(e)), 502
-    same = currency == cur_code()
     with WRITE, db() as con:
+        if url != text_setting(con, "spoolman_url") or epoch != text_setting(con, "session_epoch"):
+            abort(409, _("Die Einstellungen wurden während des Abrufs geändert."))
+        same = currency == workshop_currency(con)
         added, updated, empties, skipped = add_spoolman(con, spools, same)
     return settings_page("filamente", sm_added=added, sm_updated=updated, sm_empty=empties,
                          sm_skipped=skipped, sm_currency=None if same else currency or "?")
@@ -2249,23 +2521,34 @@ def add_filament():
         abort(400)
     with db() as con:   # schon vorhanden → nichts tun (Name ist UNIQUE)
         con.execute("INSERT OR IGNORE INTO filaments (name, density) VALUES (?, ?)", (name, FILAMENT_TYPES[name]))
+        con.execute("DELETE FROM bambuddy_exclusions WHERE filament = ? AND color = ''", (name.casefold(),))
     return redirect(url_for("settings", tab="filamente"))
 
 
 @app.post("/settings/filaments/<int:fid>/delete")
 def delete_filament(fid):
     with db() as con:
-        con.execute("DELETE FROM filaments WHERE id = ?", (fid,))   # Farben fallen mit weg (CASCADE)
+        row = con.execute("SELECT name FROM filaments WHERE id = ?", (fid,)).fetchone()
+        if row:
+            con.execute("INSERT OR IGNORE INTO bambuddy_exclusions (filament, color) VALUES (?, '')",
+                        (row["name"].casefold(),))
+            con.execute("DELETE FROM filaments WHERE id = ?", (fid,))   # Farben fallen mit weg (CASCADE)
     return redirect(url_for("settings", tab="filamente"))
 
 
 @app.post("/settings/filaments/<int:fid>/price")
 def save_filament_price(fid):
-    vals = []
-    for k, top in (("density", 10), ("price_kg", 1000)):
-        vals.append(form_num(k, 0, top) or None)   # leer oder 0 = nicht gesetzt
+    density = form_num("density", 0, 10) or None
+    price = form_num("price_kg", 0, MAX_FILAMENT_PRICE) or None   # leer oder 0 = nicht gesetzt
+    original = form_num("original_price_kg", 0, MAX_FILAMENT_PRICE) or None
     with db() as con:
-        con.execute("UPDATE filaments SET density = ?, price_kg = ? WHERE id = ?", (*vals, fid))
+        # Ein Dichte-Update darf keinen inzwischen synchronisierten Preis zurücksetzen.
+        if "original_price_kg" in request.form and price == original:
+            con.execute("UPDATE filaments SET density = ? WHERE id = ?", (density, fid))
+        else:
+            con.execute("UPDATE filaments SET density = ?, price_kg = ?, "
+                        "bambuddy_price = 0, bambuddy_price_currency = NULL WHERE id = ?",
+                        (density, price, fid))
     return redirect(url_for("settings", tab="filamente"))
 
 
@@ -2276,14 +2559,25 @@ def add_color(fid):
     if not name or not HEX_RE.match(hex_) or name.lower() == RANDOM.lower():
         abort(400)
     with db() as con:
-        if not con.execute("SELECT 1 FROM filaments WHERE id = ?", (fid,)).fetchone():
+        row = con.execute("SELECT name FROM filaments WHERE id = ?", (fid,)).fetchone()
+        if not row:
             abort(404)
         con.execute("INSERT INTO colors (filament_id, name, hex) VALUES (?, ?, ?)", (fid, name, hex_.lower()))
+        key = name.casefold()
+        con.execute("DELETE FROM bambuddy_exclusions WHERE filament = ? AND color = ?", (row["name"].casefold(), key))
+        imported = con.execute("SELECT id, name FROM colors WHERE filament_id = ? AND bambuddy_owned", (fid,)).fetchall()
+        con.executemany("UPDATE colors SET bambuddy_stock = 'shadowed' WHERE id = ?",
+                        ((color["id"],) for color in imported if color["name"].casefold() == key))
     return redirect(url_for("settings", tab="filamente"))
 
 
 @app.post("/settings/colors/<int:cid>/delete")
 def delete_color(cid):
     with db() as con:
-        con.execute("DELETE FROM colors WHERE id = ?", (cid,))
+        row = con.execute("SELECT f.name AS filament, c.name FROM colors c "
+                          "JOIN filaments f ON f.id = c.filament_id WHERE c.id = ?", (cid,)).fetchone()
+        if row:
+            con.execute("INSERT OR IGNORE INTO bambuddy_exclusions (filament, color) VALUES (?, ?)",
+                        (row["filament"].casefold(), row["name"].casefold()))
+            con.execute("DELETE FROM colors WHERE id = ?", (cid,))
     return redirect(url_for("settings", tab="filamente"))

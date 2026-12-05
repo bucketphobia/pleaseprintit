@@ -6,6 +6,11 @@ All notable changes to PleasePrintit. Versions follow [Semantic Versioning](http
 
 ## [Unreleased]
 
+### Added
+- **Bambuddy filament sync:** Under Settings → Filaments, sync on demand or set an interval in minutes (0 disables the schedule). Each material uses the highest or median spool price per kg, with highest as the default. Sync preserves manually entered prices.
+- **Bambuddy currency conversion:** Imported prices are automatically converted using Frankfurter reference rates when the two apps use different currencies.
+- **Bambuddy stock:** Sync removes exhausted, archived or missing imported colours from the available choices, restores them when stock returns, and marks low stock in Settings and the order form using Bambuddy’s thresholds. Deleted colours and materials stay excluded until added back manually. Sync still updates colours if Bambuddy settings cannot be read.
+
 ## [1.11.3] – 2026-12-05
 
 Combines all releases of this day (1.10.0 to 1.11.3).
