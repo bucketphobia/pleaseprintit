@@ -59,7 +59,7 @@ assert login(client(), "anna", "annapasswort").status_code == 302
 # Rücksprung nach dem Login (Link aus der Status-Mail), aber nie auf fremde Seiten
 nx = client()
 assert nx.post("/login", data={"name": "anna", "password": "annapasswort", "next": "/entry/7"}).headers["Location"].endswith("/entry/7")
-for bad in ("//evil.example", "https://evil.example", "/\\evil.example"):
+for bad in ("//evil.example", "https://evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example"):
     loc = client().post("/login", data={"name": "anna", "password": "annapasswort", "next": bad}).headers["Location"]
     assert "evil" not in loc, bad
 assert 'name="next" value="/entry/7"' in client().get("/?next=/entry/7").data.decode()

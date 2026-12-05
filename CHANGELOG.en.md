@@ -6,6 +6,11 @@ All notable changes to PleasePrintit. Versions follow [Semantic Versioning](http
 
 ## [Unreleased]
 
+## [1.11.2] – 2026-12-05
+
+### Fixed
+- **Security – open redirect after sign-in:** a crafted link could lead to a foreign site after login (tab character in the `next` parameter). Please update.
+
 ## [1.11.1] – 2026-12-05
 
 ### Added
@@ -186,7 +191,8 @@ First self-hosting release.
 - Tests, compose validation and a Docker test run via GitHub Actions, Dependabot for dependencies.
 - MIT license, `SECURITY.md`, issue templates and `AGENTS.md`.
 
-[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.1...HEAD
+[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.2...HEAD
+[1.11.2]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.1...v1.11.2
 [1.11.1]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.9.0...v1.10.0

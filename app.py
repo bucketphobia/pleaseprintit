@@ -805,7 +805,9 @@ def sign_in(uid):
 def safe_next():
     """Nur Pfade auf dieser Seite, damit niemand über den Login auf fremde Seiten weiterleiten kann."""
     nxt = request.form.get("next", "")
-    return nxt if nxt.startswith("/") and not nxt.startswith(("//", "/\\")) else url_for("index")
+    # isprintable: Browser werfen Tab und Zeilenumbruch aus URLs, aus "/<Tab>/fremd.example" würde "//fremd.example"
+    ok = nxt.isprintable() and nxt.startswith("/") and not nxt.startswith(("//", "/\\"))
+    return nxt if ok else url_for("index")
 
 
 @app.post("/login")
