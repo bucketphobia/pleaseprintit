@@ -6,9 +6,12 @@ Alle wichtigen Änderungen an PleasePrintit. Versionen folgen [Semantic Versioni
 
 ## [Unreleased]
 
-## [1.12.0] – 2026-12-06
+## [1.12.1] – 2026-12-06
+
+Fasst alle Veröffentlichungen dieses Tages zusammen (1.12.0 bis 1.12.1).
 
 ### Neu
+- **Spoolman: Zeitplan für den Abgleich:** Unter Einstellungen → Filamente lässt sich ein Intervall in Minuten einstellen (0 = aus), wie bei Bambuddy. Der Zeitplan gilt erst, nachdem einmal von Hand importiert wurde; bei einer neuen Adresse beginnt es von vorn.
 - **Bambuddy-Synchronisierung:** Unter Einstellungen → Filamente sofort synchronisieren oder ein Intervall in Minuten einstellen (0 = aus). Je Sorte wird der höchste Kilopreis der Spulen (Standard) oder der Median übernommen. Manuelle Preise bleiben erhalten.
 - **Umrechnung von Bambuddy-Preisen:** Bei unterschiedlichen Währungen rechnet die Synchronisierung importierte Preise automatisch mit Frankfurter-Referenzkursen um.
 - **Bambuddy-Bestand:** Der Abgleich blendet importierte Farben ohne Vorrat aus, zeigt sie bei Nachschub wieder an und markiert niedrigen Bestand in den Einstellungen und im Auftragsformular anhand der Bambuddy-Grenzwerte. Gelöschte Farben und Sorten bleiben bis zum manuellen Hinzufügen ausgeschlossen. Sind die Bambuddy-Einstellungen nicht verfügbar, werden die Farben weiterhin abgeglichen.
@@ -194,8 +197,8 @@ Erste Version zum Selbsthosten.
 - Tests, Compose-Prüfung und Docker-Probestart per GitHub Actions, Dependabot für Abhängigkeiten.
 - MIT-Lizenz, `SECURITY.md`, Issue-Vorlagen und `AGENTS.md`.
 
-[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.12.0...HEAD
-[1.12.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.3...v1.12.0
+[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.12.1...HEAD
+[1.12.1]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.3...v1.12.1
 [1.11.3]: https://github.com/neodk2004/pleaseprintit/compare/v1.9.0...v1.11.3
 [1.9.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.7.2...v1.8.0
