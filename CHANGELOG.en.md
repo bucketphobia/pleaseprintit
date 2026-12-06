@@ -6,10 +6,15 @@ All notable changes to PleasePrintit. Versions follow [Semantic Versioning](http
 
 ## [Unreleased]
 
+## [1.12.0] – 2026-12-06
+
 ### Added
 - **Bambuddy filament sync:** Under Settings → Filaments, sync on demand or set an interval in minutes (0 disables the schedule). Each material uses the highest or median spool price per kg, with highest as the default. Sync preserves manually entered prices.
 - **Bambuddy currency conversion:** Imported prices are automatically converted using Frankfurter reference rates when the two apps use different currencies.
 - **Bambuddy stock:** Sync removes exhausted, archived or missing imported colours from the available choices, restores them when stock returns, and marks low stock in Settings and the order form using Bambuddy’s thresholds. Deleted colours and materials stay excluded until added back manually. Sync still updates colours if Bambuddy settings cannot be read.
+
+### Contribution
+- The Bambuddy sync comes from bucketphobia (#23), thanks!
 
 ## [1.11.3] – 2026-12-05
 
@@ -189,7 +194,8 @@ First self-hosting release.
 - Tests, compose validation and a Docker test run via GitHub Actions, Dependabot for dependencies.
 - MIT license, `SECURITY.md`, issue templates and `AGENTS.md`.
 
-[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.3...HEAD
+[Unreleased]: https://github.com/neodk2004/pleaseprintit/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.11.3...v1.12.0
 [1.11.3]: https://github.com/neodk2004/pleaseprintit/compare/v1.9.0...v1.11.3
 [1.9.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/neodk2004/pleaseprintit/compare/v1.7.2...v1.8.0

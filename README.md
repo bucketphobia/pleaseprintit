@@ -98,7 +98,7 @@ flowchart LR
 </tr>
 <tr>
 <td align="center" width="33%">🧵<br><b>Spoolman</b><br><sub>Bestand, Farben, Preise</sub></td>
-<td align="center" width="33%">🔄<br><b>Bambuddy</b><br><sub>Farben übernehmen (experimentell)</sub></td>
+<td align="center" width="33%">🔄<br><b>Bambuddy</b><br><sub>Farben, Preise, Bestand (experimentell)</sub></td>
 <td align="center" width="33%">💾<br><b>Sicherung per Knopf</b><br><sub>Herunterladen und wiederherstellen</sub></td>
 </tr>
 </table>
@@ -142,7 +142,7 @@ flowchart LR
 - 📊 **Klarer Status:** Eingereicht → Geplant → Gedruckt (bei Versand weiter Unterwegs → Zugestellt, mit Sendungsnummer), oder Abgelehnt mit Grund, als Ablauf-Leiste mit Sechsecken und einem Filament-Faden, der von Schritt zu Schritt dicker wird. Auf Wunsch per E-Mail, jederzeit pausierbar. Freunde sehen ihren Platz in der Warteschlange.
 - 📦 **Versand mit Sendungsnummer:** Nach „Gedruckt“ folgen **Unterwegs** und **Zugestellt**. Beim Setzen auf „Unterwegs“ trägst du eine Sendungsnummer oder einen Verfolgungs-Link ein, der Freund bekommt ihn in der Mail und sieht ihn im Auftrag und kann die Lieferung selbst verfolgen. Wer abholt, sieht die Schritte nicht.
 - 💬 **Rückfragen am Auftrag:** Freund und Werkstatt schreiben sich direkt am Auftrag, die andere Seite bekommt eine Mail. Dazu eine interne Notiz, die nur du siehst.
-- 🔄 **Filamente aus Bambuddy (optional, experimentell):** Sorten und Farben per Knopf aus deinem [Bambuddy](https://wiki.bambuddy.cool) übernehmen (**Einstellungen → Verbindungen**, API-Schlüssel mit „Read Status“ genügt).
+- 🔄 **Filamente aus Bambuddy (optional, experimentell):** Sorten, Farben, Kilopreise und Bestand per Knopf oder im Intervall aus deinem [Bambuddy](https://wiki.bambuddy.cool) abgleichen; leere Farben verschwinden, niedriger Bestand wird markiert (**Einstellungen → Verbindungen** und **Filamente**, API-Schlüssel mit „Read Status“ genügt). Bei anderer Währung rechnet die App mit Referenzkursen von Frankfurter um.
 - 🧵 **Spoolman (optional, experimentell):** Sorten, Farben, Bestand und Preise per Knopf aus [Spoolman](https://github.com/Donkie/Spoolman) übernehmen; aufgebrauchte Farben sehen Freunde nicht mehr.
 - 📬 **Mail oder Push bei neuem Wunsch:** Du bekommst Bescheid, sobald jemand etwas einreicht oder eine Rückfrage schreibt, per Mail und/oder als Push-Nachricht aufs Handy über [ntfy](https://ntfy.sh) (auch mit eigenem Server, siehe [Anleitung](#optional-push-nachrichten-über-ntfy)).
 - 📸 **Foto vom fertigen Druck:** Der Freund sieht es im Auftrag und bekommt es mit der Mail „Gedruckt“. Mit **„Nochmal drucken“** bestellt er dasselbe mit einem Klick erneut.
