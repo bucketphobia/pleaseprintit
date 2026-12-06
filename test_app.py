@@ -747,6 +747,76 @@ def bal():
 
 o0 = pay_order(dora)
 assert status(o0, "geplant") == 302 and status(o0, "gedruckt") == 302, "Modus aus: nichts ändert sich"
+# Die Anzeige des Kostenanschlags ist unabhängig von der Vorauszahlung.
+estimate_path = "/settings/cost-estimate"
+assert dora.post(estimate_path, data={"cost_estimate": "full"}).status_code == 403
+assert admin.post(estimate_path, data={"cost_estimate": "falsch"}).status_code == 400
+assert admin.post("/settings/pay", data={"pay_mode": "", "pay_markup": "60"}).status_code == 302
+entry_path = f"/entry/{o0}"
+
+
+def request_list_price(client, path=entry_path):
+    response = client.get("/")
+    assert response.status_code == 200
+    row = response.data.decode().split(f'href="{path}"', 1)[1].split("</a>", 1)[0]
+    return row.split('<span class="price">', 1)[1].split("</span>", 1)[0]
+
+
+page = dora.get(entry_path).data.decode()
+assert 'Kosten (Schätzung)' in page and '<span class="big">1,27 €</span>' in page
+assert request_list_price(dora) == "1,27 €"
+assert admin.post(estimate_path, data={"cost_estimate": "full"}).status_code == 302
+assert 'value="full" selected' in admin.get("/settings?tab=werkstatt").data.decode()
+page = dora.get(entry_path).data.decode()
+assert 'Kosten (Schätzung)' in page and '<span class="big">2,03 €</span>' in page
+assert request_list_price(dora) == "2,03 €"
+assert "inklusive Werkstattaufschlag" not in page
+assert sql("SELECT price, paid FROM links WHERE id = ?", o0)[0] == (None, 0)
+assert admin.post(estimate_path, data={"cost_estimate": "materials"}).status_code == 302
+assert '<span class="big">1,27 €</span>' in dora.get(entry_path).data.decode()
+# Erweitert: Zeit aus Gewicht und Druckrate, oder manuelle Zeit für den ganzen Auftrag.
+duration_path = f"/entry/{o0}/print-time"
+assert dora.post(duration_path, data={"print_time": "2:00"}).status_code == 403
+assert admin.post(duration_path, data={"print_time": "2:60"}).status_code == 400
+assert admin.post(estimate_path, data={"cost_estimate": "full", "price_calculation": "falsch"}).status_code == 400
+assert admin.post(estimate_path, data={"cost_estimate": "full", "price_calculation": "advanced"}).status_code == 302
+assert '<span class="big">1,98 €</span>' in dora.get(entry_path).data.decode()  # 20 % Filament, 30 % Maschine
+rates = {"power_watts": "150", "energy_rate": "0,5", "labor_percent": "25", "labor_rate": "60"}
+assert admin.post(estimate_path, data={"cost_estimate": "full", "price_calculation": "advanced", **rates}).status_code == 302
+assert "Für die Gesamtkosten fehlt noch die Druckzeit." in dora.get(entry_path).data.decode()
+assert request_list_price(dora) == ""
+assert admin.post(estimate_path, data={"cost_estimate": "full", "price_calculation": "advanced",
+                                     "print_rate": "31.75", **rates}).status_code == 302
+page = admin.get(entry_path).data.decode()
+assert '<span class="big">41,13 €</span>' in page and "2:00" in page
+assert request_list_price(dora) == request_list_price(admin) == "41,13 €"
+oversized = [pay_order(dora, volume=volume) for volume in (1e30, 1e308)]
+assert request_list_price(dora) == "41,13 €"
+for lid in oversized:
+    assert request_list_price(dora, f"/entry/{lid}") == ""
+    assert dora.get(f"/entry/{lid}").status_code == 200
+    sql("DELETE FROM links WHERE id = ?", lid)
+with A.app.test_request_context("/"), A.db() as conn:
+    A.g.lang, A.g.admin = "de", True
+    estimate_mail = A.status_mail(conn, A.get_entry(conn, o0), "x@example.org", "de")
+for subtype in ("plain", "html"):
+    body = estimate_mail.get_body((subtype,)).get_content()
+    assert "Kosten (Schätzung)" in body and "41,13 €" in body
+assert "Kostenaufstellung" not in page
+assert "Druckzeit überschreiben (h:mm)" in page
+assert admin.post(duration_path, data={"print_time": "3:00"}).status_code == 302
+assert '<span class="big">60,71 €</span>' in dora.get(entry_path).data.decode()
+assert request_list_price(dora) == "60,71 €"
+assert admin.post(duration_path, data={"print_time": ""}).status_code == 302
+assert '<span class="big">41,13 €</span>' in dora.get(entry_path).data.decode()
+assert sql("SELECT price, paid FROM links WHERE id = ?", o0)[0] == (None, 0)
+assert admin.post(estimate_path, data={"cost_estimate": "materials", "price_calculation": "advanced"}).status_code == 302
+assert '<span class="big">1,27 €</span>' in dora.get(entry_path).data.decode()
+assert admin.post(estimate_path, data={"cost_estimate": "full", "price_calculation": "simple"}).status_code == 302
+assert '<span class="big">2,03 €</span>' in dora.get(entry_path).data.decode()
+assert admin.post(estimate_path, data={"cost_estimate": "materials"}).status_code == 302
+
+
 for path in ("/settings/pay", f"/users/{did}/prepay", f"/users/{did}/credit", f"/entry/{o0}/paid", f"/entry/{o0}/price"):
     assert dora.post(path, data={"pay_mode": "order", "amount": "5", "price": "0"}).status_code == 403, path
 assert admin.post("/settings/pay", data={"pay_mode": "quatsch"}).status_code == 400

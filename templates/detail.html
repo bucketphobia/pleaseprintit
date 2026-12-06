@@ -23,11 +23,22 @@
   {% if cost %}<div class="divider"></div>
     <dt>{{ icon('cube') }}{{ _('Volumen') }}</dt><dd class="mono">{{ num(e.volume, 1) }} cm³</dd>
     <dt>{{ icon('scale') }}{{ _('Gewicht') }}{% if e.qty > 1 %} <small>{{ _('(gesamt)') }}</small>{% endif %}</dt><dd class="mono">{{ grams(cost) }}</dd>{% endif %}
+  {% if advanced and print_time %}<dt>{{ icon('clock') }}{{ _('Druckzeit (Schätzung)') }}</dt><dd class="mono">{{ print_time }} h</dd>{% endif %}
 </dl>
-{% if cost and cost[1] is not none %}
-<div class="cost"><div><small>{{ _('Materialkosten (Schätzung)') }}</small><span class="big">{{ money(cost[1]) }}</span></div>
-  <small style="text-align:right">{{ _('grob aus dem Modellvolumen') }}</small></div>
+{% if shown_cost is not none %}
+<div class="cost"><div><small>{{ _('Kosten (Schätzung)') }}</small><span class="big">{{ money(shown_cost) }}</span></div>
+  {% if estimate_mode == 'materials' %}<small style="text-align:right">{{ _('Nur Material') }}</small>{% endif %}</div>
+{% elif waiting_for_time %}
+<div class="cost"><div><small>{{ _('Kosten (Schätzung)') }}</small><p class="hint">{{ _('Für die Gesamtkosten fehlt noch die Druckzeit.') }}</p></div></div>
 {% elif cost and g.admin %}<p class="hint">{{ _('Für einen Preis trag in den Einstellungen den Preis pro kg ein.') }} <a href="{{ url_for('settings') }}">{{ _('Einstellungen') }}</a></p>{% endif %}
+{% if advanced and g.admin %}
+<form class="row estimate-duration" method="post" action="{{ url_for('save_print_time', link_id=e.id) }}">
+  <label>{{ _('Druckzeit überschreiben (h:mm)') }} <input name="print_time" type="text" maxlength="7"
+    pattern="[0-9]{1,4}:[0-5][0-9]" placeholder="2:30" value="{{ print_time_override }}"></label>
+  <button class="btn btn-sm">{{ _('Speichern') }}</button>
+</form>
+<p class="hint">{{ _('Zeit für den gesamten Auftrag. Leer verwendet die mittlere Druckrate.') }}</p>
+{% endif %}
 {% endmacro %}
 
 {% macro payment() %}{% if pay %}

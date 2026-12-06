@@ -6,6 +6,9 @@ Alle wichtigen Änderungen an PleasePrintit. Versionen folgen [Semantic Versioni
 
 ## [Unreleased]
 
+### Neu
+- **Kostenschätzung im Auftrag:** Unter Einstellungen → Werkstatt wählst du zwischen reinen Materialkosten und Gesamtkosten mit Werkstattaufschlag. Gesamtkosten lassen sich einfach oder mit Filament, Strom, Arbeit und Wartung anhand der geschätzten Druckzeit berechnen.
+
 ## [1.12.1] – 2026-12-06
 
 Fasst alle Veröffentlichungen dieses Tages zusammen (1.12.0 bis 1.12.1).

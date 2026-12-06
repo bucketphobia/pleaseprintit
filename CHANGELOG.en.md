@@ -6,6 +6,9 @@ All notable changes to PleasePrintit. Versions follow [Semantic Versioning](http
 
 ## [Unreleased]
 
+### Added
+- **Order cost estimates:** Settings → Workshop lets you display material costs alone or include the workshop surcharge. Full estimates can use a simple surcharge or itemized filament, electricity, labor, and upkeep with an estimated print time.
+
 ## [1.12.1] – 2026-12-06
 
 Combines all releases of this day (1.12.0 to 1.12.1).
